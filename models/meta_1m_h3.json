@@ -1,0 +1,355 @@
+{
+  "timeframe": "1m",
+  "horizon": 3,
+  "trained_at": 1797784949,
+  "train_samples": 30780,
+  "val_samples": 7068,
+  "used_pairs": [
+    "BTC/USD",
+    "ETH/USD",
+    "SOL/USD",
+    "XRP/USD",
+    "BNB/USD",
+    "LTC/USD",
+    "DOGE/USD",
+    "ADA/USD",
+    "AVAX/USD",
+    "LINK/USD",
+    "TON/USD",
+    "DOT/USD"
+  ],
+  "opt_threshold": 0.565,
+  "metrics": {
+    "test_samples": 9444,
+    "raw_accuracy": 56.83,
+    "filtered_trades": 2045,
+    "wins": 1302,
+    "losses": 743,
+    "winrate": 63.67,
+    "breakeven_winrate": 54.05,
+    "payout_rate": 85.0,
+    "net_profit_demo": 3637.0,
+    "equity_curve": [
+      {
+        "idx": 1966,
+        "balance": 4187.5
+      },
+      {
+        "idx": 1967,
+        "balance": 4177.5
+      },
+      {
+        "idx": 1968,
+        "balance": 4186.0
+      },
+      {
+        "idx": 1969,
+        "balance": 4194.5
+      },
+      {
+        "idx": 1970,
+        "balance": 4203.0
+      },
+      {
+        "idx": 1971,
+        "balance": 4211.5
+      },
+      {
+        "idx": 1972,
+        "balance": 4220.0
+      },
+      {
+        "idx": 1973,
+        "balance": 4228.5
+      },
+      {
+        "idx": 1974,
+        "balance": 4237.0
+      },
+      {
+        "idx": 1975,
+        "balance": 4245.5
+      },
+      {
+        "idx": 1976,
+        "balance": 4254.0
+      },
+      {
+        "idx": 1977,
+        "balance": 4262.5
+      },
+      {
+        "idx": 1978,
+        "balance": 4271.0
+      },
+      {
+        "idx": 1979,
+        "balance": 4279.5
+      },
+      {
+        "idx": 1980,
+        "balance": 4288.0
+      },
+      {
+        "idx": 1981,
+        "balance": 4296.5
+      },
+      {
+        "idx": 1982,
+        "balance": 4305.0
+      },
+      {
+        "idx": 1983,
+        "balance": 4313.5
+      },
+      {
+        "idx": 1984,
+        "balance": 4322.0
+      },
+      {
+        "idx": 1985,
+        "balance": 4330.5
+      },
+      {
+        "idx": 1986,
+        "balance": 4339.0
+      },
+      {
+        "idx": 1987,
+        "balance": 4347.5
+      },
+      {
+        "idx": 1988,
+        "balance": 4356.0
+      },
+      {
+        "idx": 1989,
+        "balance": 4364.5
+      },
+      {
+        "idx": 1990,
+        "balance": 4373.0
+      },
+      {
+        "idx": 1991,
+        "balance": 4363.0
+      },
+      {
+        "idx": 1992,
+        "balance": 4371.5
+      },
+      {
+        "idx": 1993,
+        "balance": 4361.5
+      },
+      {
+        "idx": 1994,
+        "balance": 4351.5
+      },
+      {
+        "idx": 1995,
+        "balance": 4360.0
+      },
+      {
+        "idx": 1996,
+        "balance": 4368.5
+      },
+      {
+        "idx": 1997,
+        "balance": 4377.0
+      },
+      {
+        "idx": 1998,
+        "balance": 4385.5
+      },
+      {
+        "idx": 1999,
+        "balance": 4394.0
+      },
+      {
+        "idx": 2000,
+        "balance": 4402.5
+      },
+      {
+        "idx": 2001,
+        "balance": 4411.0
+      },
+      {
+        "idx": 2002,
+        "balance": 4419.5
+      },
+      {
+        "idx": 2003,
+        "balance": 4428.0
+      },
+      {
+        "idx": 2004,
+        "balance": 4436.5
+      },
+      {
+        "idx": 2005,
+        "balance": 4445.0
+      },
+      {
+        "idx": 2006,
+        "balance": 4453.5
+      },
+      {
+        "idx": 2007,
+        "balance": 4443.5
+      },
+      {
+        "idx": 2008,
+        "balance": 4452.0
+      },
+      {
+        "idx": 2009,
+        "balance": 4460.5
+      },
+      {
+        "idx": 2010,
+        "balance": 4469.0
+      },
+      {
+        "idx": 2011,
+        "balance": 4477.5
+      },
+      {
+        "idx": 2012,
+        "balance": 4467.5
+      },
+      {
+        "idx": 2013,
+        "balance": 4476.0
+      },
+      {
+        "idx": 2014,
+        "balance": 4484.5
+      },
+      {
+        "idx": 2015,
+        "balance": 4474.5
+      },
+      {
+        "idx": 2016,
+        "balance": 4483.0
+      },
+      {
+        "idx": 2017,
+        "balance": 4491.5
+      },
+      {
+        "idx": 2018,
+        "balance": 4500.0
+      },
+      {
+        "idx": 2019,
+        "balance": 4490.0
+      },
+      {
+        "idx": 2020,
+        "balance": 4498.5
+      },
+      {
+        "idx": 2021,
+        "balance": 4507.0
+      },
+      {
+        "idx": 2022,
+        "balance": 4515.5
+      },
+      {
+        "idx": 2023,
+        "balance": 4505.5
+      },
+      {
+        "idx": 2024,
+        "balance": 4514.0
+      },
+      {
+        "idx": 2025,
+        "balance": 4522.5
+      },
+      {
+        "idx": 2026,
+        "balance": 4531.0
+      },
+      {
+        "idx": 2027,
+        "balance": 4539.5
+      },
+      {
+        "idx": 2028,
+        "balance": 4548.0
+      },
+      {
+        "idx": 2029,
+        "balance": 4556.5
+      },
+      {
+        "idx": 2030,
+        "balance": 4565.0
+      },
+      {
+        "idx": 2031,
+        "balance": 4573.5
+      },
+      {
+        "idx": 2032,
+        "balance": 4582.0
+      },
+      {
+        "idx": 2033,
+        "balance": 4590.5
+      },
+      {
+        "idx": 2034,
+        "balance": 4599.0
+      },
+      {
+        "idx": 2035,
+        "balance": 4607.5
+      },
+      {
+        "idx": 2036,
+        "balance": 4616.0
+      },
+      {
+        "idx": 2037,
+        "balance": 4624.5
+      },
+      {
+        "idx": 2038,
+        "balance": 4614.5
+      },
+      {
+        "idx": 2039,
+        "balance": 4604.5
+      },
+      {
+        "idx": 2040,
+        "balance": 4613.0
+      },
+      {
+        "idx": 2041,
+        "balance": 4621.5
+      },
+      {
+        "idx": 2042,
+        "balance": 4630.0
+      },
+      {
+        "idx": 2043,
+        "balance": 4620.0
+      },
+      {
+        "idx": 2044,
+        "balance": 4628.5
+      },
+      {
+        "idx": 2045,
+        "balance": 4637.0
+      }
+    ]
+  }
+}

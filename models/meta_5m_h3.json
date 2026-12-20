@@ -1,0 +1,355 @@
+{
+  "timeframe": "5m",
+  "horizon": 3,
+  "trained_at": 1797785008,
+  "train_samples": 22980,
+  "val_samples": 5268,
+  "used_pairs": [
+    "BTC/USD",
+    "ETH/USD",
+    "SOL/USD",
+    "XRP/USD",
+    "BNB/USD",
+    "LTC/USD",
+    "DOGE/USD",
+    "ADA/USD",
+    "AVAX/USD",
+    "LINK/USD",
+    "TON/USD",
+    "DOT/USD"
+  ],
+  "opt_threshold": 0.595,
+  "metrics": {
+    "test_samples": 7044,
+    "raw_accuracy": 51.46,
+    "filtered_trades": 282,
+    "wins": 180,
+    "losses": 102,
+    "winrate": 63.83,
+    "breakeven_winrate": 54.05,
+    "payout_rate": 85.0,
+    "net_profit_demo": 510.0,
+    "equity_curve": [
+      {
+        "idx": 203,
+        "balance": 1245.5
+      },
+      {
+        "idx": 204,
+        "balance": 1254.0
+      },
+      {
+        "idx": 205,
+        "balance": 1262.5
+      },
+      {
+        "idx": 206,
+        "balance": 1271.0
+      },
+      {
+        "idx": 207,
+        "balance": 1279.5
+      },
+      {
+        "idx": 208,
+        "balance": 1269.5
+      },
+      {
+        "idx": 209,
+        "balance": 1259.5
+      },
+      {
+        "idx": 210,
+        "balance": 1249.5
+      },
+      {
+        "idx": 211,
+        "balance": 1239.5
+      },
+      {
+        "idx": 212,
+        "balance": 1229.5
+      },
+      {
+        "idx": 213,
+        "balance": 1219.5
+      },
+      {
+        "idx": 214,
+        "balance": 1228.0
+      },
+      {
+        "idx": 215,
+        "balance": 1236.5
+      },
+      {
+        "idx": 216,
+        "balance": 1245.0
+      },
+      {
+        "idx": 217,
+        "balance": 1253.5
+      },
+      {
+        "idx": 218,
+        "balance": 1262.0
+      },
+      {
+        "idx": 219,
+        "balance": 1270.5
+      },
+      {
+        "idx": 220,
+        "balance": 1279.0
+      },
+      {
+        "idx": 221,
+        "balance": 1287.5
+      },
+      {
+        "idx": 222,
+        "balance": 1296.0
+      },
+      {
+        "idx": 223,
+        "balance": 1304.5
+      },
+      {
+        "idx": 224,
+        "balance": 1294.5
+      },
+      {
+        "idx": 225,
+        "balance": 1303.0
+      },
+      {
+        "idx": 226,
+        "balance": 1311.5
+      },
+      {
+        "idx": 227,
+        "balance": 1320.0
+      },
+      {
+        "idx": 228,
+        "balance": 1328.5
+      },
+      {
+        "idx": 229,
+        "balance": 1337.0
+      },
+      {
+        "idx": 230,
+        "balance": 1345.5
+      },
+      {
+        "idx": 231,
+        "balance": 1354.0
+      },
+      {
+        "idx": 232,
+        "balance": 1362.5
+      },
+      {
+        "idx": 233,
+        "balance": 1371.0
+      },
+      {
+        "idx": 234,
+        "balance": 1361.0
+      },
+      {
+        "idx": 235,
+        "balance": 1351.0
+      },
+      {
+        "idx": 236,
+        "balance": 1359.5
+      },
+      {
+        "idx": 237,
+        "balance": 1368.0
+      },
+      {
+        "idx": 238,
+        "balance": 1376.5
+      },
+      {
+        "idx": 239,
+        "balance": 1366.5
+      },
+      {
+        "idx": 240,
+        "balance": 1375.0
+      },
+      {
+        "idx": 241,
+        "balance": 1383.5
+      },
+      {
+        "idx": 242,
+        "balance": 1392.0
+      },
+      {
+        "idx": 243,
+        "balance": 1382.0
+      },
+      {
+        "idx": 244,
+        "balance": 1390.5
+      },
+      {
+        "idx": 245,
+        "balance": 1399.0
+      },
+      {
+        "idx": 246,
+        "balance": 1407.5
+      },
+      {
+        "idx": 247,
+        "balance": 1416.0
+      },
+      {
+        "idx": 248,
+        "balance": 1424.5
+      },
+      {
+        "idx": 249,
+        "balance": 1433.0
+      },
+      {
+        "idx": 250,
+        "balance": 1441.5
+      },
+      {
+        "idx": 251,
+        "balance": 1431.5
+      },
+      {
+        "idx": 252,
+        "balance": 1440.0
+      },
+      {
+        "idx": 253,
+        "balance": 1448.5
+      },
+      {
+        "idx": 254,
+        "balance": 1457.0
+      },
+      {
+        "idx": 255,
+        "balance": 1465.5
+      },
+      {
+        "idx": 256,
+        "balance": 1474.0
+      },
+      {
+        "idx": 257,
+        "balance": 1464.0
+      },
+      {
+        "idx": 258,
+        "balance": 1454.0
+      },
+      {
+        "idx": 259,
+        "balance": 1462.5
+      },
+      {
+        "idx": 260,
+        "balance": 1471.0
+      },
+      {
+        "idx": 261,
+        "balance": 1479.5
+      },
+      {
+        "idx": 262,
+        "balance": 1488.0
+      },
+      {
+        "idx": 263,
+        "balance": 1496.5
+      },
+      {
+        "idx": 264,
+        "balance": 1486.5
+      },
+      {
+        "idx": 265,
+        "balance": 1495.0
+      },
+      {
+        "idx": 266,
+        "balance": 1485.0
+      },
+      {
+        "idx": 267,
+        "balance": 1493.5
+      },
+      {
+        "idx": 268,
+        "balance": 1502.0
+      },
+      {
+        "idx": 269,
+        "balance": 1510.5
+      },
+      {
+        "idx": 270,
+        "balance": 1500.5
+      },
+      {
+        "idx": 271,
+        "balance": 1509.0
+      },
+      {
+        "idx": 272,
+        "balance": 1499.0
+      },
+      {
+        "idx": 273,
+        "balance": 1507.5
+      },
+      {
+        "idx": 274,
+        "balance": 1516.0
+      },
+      {
+        "idx": 275,
+        "balance": 1506.0
+      },
+      {
+        "idx": 276,
+        "balance": 1496.0
+      },
+      {
+        "idx": 277,
+        "balance": 1486.0
+      },
+      {
+        "idx": 278,
+        "balance": 1476.0
+      },
+      {
+        "idx": 279,
+        "balance": 1484.5
+      },
+      {
+        "idx": 280,
+        "balance": 1493.0
+      },
+      {
+        "idx": 281,
+        "balance": 1501.5
+      },
+      {
+        "idx": 282,
+        "balance": 1510.0
+      }
+    ]
+  }
+}

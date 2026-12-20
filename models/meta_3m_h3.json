@@ -1,0 +1,355 @@
+{
+  "timeframe": "3m",
+  "horizon": 3,
+  "trained_at": 1797784978,
+  "train_samples": 22980,
+  "val_samples": 5268,
+  "used_pairs": [
+    "BTC/USD",
+    "ETH/USD",
+    "SOL/USD",
+    "XRP/USD",
+    "BNB/USD",
+    "LTC/USD",
+    "DOGE/USD",
+    "ADA/USD",
+    "AVAX/USD",
+    "LINK/USD",
+    "TON/USD",
+    "DOT/USD"
+  ],
+  "opt_threshold": 0.595,
+  "metrics": {
+    "test_samples": 7044,
+    "raw_accuracy": 53.25,
+    "filtered_trades": 604,
+    "wins": 312,
+    "losses": 292,
+    "winrate": 51.66,
+    "breakeven_winrate": 54.05,
+    "payout_rate": 85.0,
+    "net_profit_demo": -268.0,
+    "equity_curve": [
+      {
+        "idx": 525,
+        "balance": 430.5
+      },
+      {
+        "idx": 526,
+        "balance": 420.5
+      },
+      {
+        "idx": 527,
+        "balance": 410.5
+      },
+      {
+        "idx": 528,
+        "balance": 400.5
+      },
+      {
+        "idx": 529,
+        "balance": 409.0
+      },
+      {
+        "idx": 530,
+        "balance": 417.5
+      },
+      {
+        "idx": 531,
+        "balance": 426.0
+      },
+      {
+        "idx": 532,
+        "balance": 434.5
+      },
+      {
+        "idx": 533,
+        "balance": 443.0
+      },
+      {
+        "idx": 534,
+        "balance": 433.0
+      },
+      {
+        "idx": 535,
+        "balance": 441.5
+      },
+      {
+        "idx": 536,
+        "balance": 450.0
+      },
+      {
+        "idx": 537,
+        "balance": 458.5
+      },
+      {
+        "idx": 538,
+        "balance": 467.0
+      },
+      {
+        "idx": 539,
+        "balance": 457.0
+      },
+      {
+        "idx": 540,
+        "balance": 465.5
+      },
+      {
+        "idx": 541,
+        "balance": 474.0
+      },
+      {
+        "idx": 542,
+        "balance": 464.0
+      },
+      {
+        "idx": 543,
+        "balance": 454.0
+      },
+      {
+        "idx": 544,
+        "balance": 444.0
+      },
+      {
+        "idx": 545,
+        "balance": 434.0
+      },
+      {
+        "idx": 546,
+        "balance": 442.5
+      },
+      {
+        "idx": 547,
+        "balance": 451.0
+      },
+      {
+        "idx": 548,
+        "balance": 459.5
+      },
+      {
+        "idx": 549,
+        "balance": 468.0
+      },
+      {
+        "idx": 550,
+        "balance": 476.5
+      },
+      {
+        "idx": 551,
+        "balance": 485.0
+      },
+      {
+        "idx": 552,
+        "balance": 475.0
+      },
+      {
+        "idx": 553,
+        "balance": 465.0
+      },
+      {
+        "idx": 554,
+        "balance": 473.5
+      },
+      {
+        "idx": 555,
+        "balance": 482.0
+      },
+      {
+        "idx": 556,
+        "balance": 490.5
+      },
+      {
+        "idx": 557,
+        "balance": 499.0
+      },
+      {
+        "idx": 558,
+        "balance": 507.5
+      },
+      {
+        "idx": 559,
+        "balance": 497.5
+      },
+      {
+        "idx": 560,
+        "balance": 487.5
+      },
+      {
+        "idx": 561,
+        "balance": 477.5
+      },
+      {
+        "idx": 562,
+        "balance": 486.0
+      },
+      {
+        "idx": 563,
+        "balance": 494.5
+      },
+      {
+        "idx": 564,
+        "balance": 503.0
+      },
+      {
+        "idx": 565,
+        "balance": 511.5
+      },
+      {
+        "idx": 566,
+        "balance": 520.0
+      },
+      {
+        "idx": 567,
+        "balance": 528.5
+      },
+      {
+        "idx": 568,
+        "balance": 537.0
+      },
+      {
+        "idx": 569,
+        "balance": 545.5
+      },
+      {
+        "idx": 570,
+        "balance": 554.0
+      },
+      {
+        "idx": 571,
+        "balance": 562.5
+      },
+      {
+        "idx": 572,
+        "balance": 571.0
+      },
+      {
+        "idx": 573,
+        "balance": 579.5
+      },
+      {
+        "idx": 574,
+        "balance": 588.0
+      },
+      {
+        "idx": 575,
+        "balance": 596.5
+      },
+      {
+        "idx": 576,
+        "balance": 605.0
+      },
+      {
+        "idx": 577,
+        "balance": 613.5
+      },
+      {
+        "idx": 578,
+        "balance": 622.0
+      },
+      {
+        "idx": 579,
+        "balance": 630.5
+      },
+      {
+        "idx": 580,
+        "balance": 639.0
+      },
+      {
+        "idx": 581,
+        "balance": 647.5
+      },
+      {
+        "idx": 582,
+        "balance": 656.0
+      },
+      {
+        "idx": 583,
+        "balance": 646.0
+      },
+      {
+        "idx": 584,
+        "balance": 636.0
+      },
+      {
+        "idx": 585,
+        "balance": 644.5
+      },
+      {
+        "idx": 586,
+        "balance": 634.5
+      },
+      {
+        "idx": 587,
+        "balance": 643.0
+      },
+      {
+        "idx": 588,
+        "balance": 651.5
+      },
+      {
+        "idx": 589,
+        "balance": 660.0
+      },
+      {
+        "idx": 590,
+        "balance": 668.5
+      },
+      {
+        "idx": 591,
+        "balance": 677.0
+      },
+      {
+        "idx": 592,
+        "balance": 685.5
+      },
+      {
+        "idx": 593,
+        "balance": 694.0
+      },
+      {
+        "idx": 594,
+        "balance": 702.5
+      },
+      {
+        "idx": 595,
+        "balance": 711.0
+      },
+      {
+        "idx": 596,
+        "balance": 701.0
+      },
+      {
+        "idx": 597,
+        "balance": 709.5
+      },
+      {
+        "idx": 598,
+        "balance": 718.0
+      },
+      {
+        "idx": 599,
+        "balance": 726.5
+      },
+      {
+        "idx": 600,
+        "balance": 735.0
+      },
+      {
+        "idx": 601,
+        "balance": 743.5
+      },
+      {
+        "idx": 602,
+        "balance": 733.5
+      },
+      {
+        "idx": 603,
+        "balance": 723.5
+      },
+      {
+        "idx": 604,
+        "balance": 732.0
+      }
+    ]
+  }
+}
