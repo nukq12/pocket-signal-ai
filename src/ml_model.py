@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import json
 import time
 from pathlib import Path
@@ -271,20 +272,20 @@ async def train_model(
     test_df = pd.concat(x_test_list, ignore_index=True)
     y_test = pd.concat(y_test_list, ignore_index=True)
 
-    model = _build_estimator()
-    model.fit(train_df[FEATURE_COLUMNS], y_train)
+    def _fit_and_eval() -> tuple[VotingClassifier, float, dict[str, Any]]:
+        m = _build_estimator()
+        m.fit(train_df[FEATURE_COLUMNS], y_train)
+        if hasattr(m, "estimators_"):
+            for est in m.estimators_:
+                if hasattr(est, "n_jobs"):
+                    est.n_jobs = 1
+        vp = m.predict_proba(val_df[FEATURE_COLUMNS])[:, 1]
+        th = _find_optimal_threshold(val_df, y_val, vp)
+        tp = m.predict_proba(test_df[FEATURE_COLUMNS])[:, 1]
+        met = _evaluate_predictions(test_df, y_test, tp, opt_threshold=th)
+        return m, th, met
 
-    # Switch ensemble sub-estimators to single-thread for ultra-fast live inference
-    if hasattr(model, "estimators_"):
-        for est in model.estimators_:
-            if hasattr(est, "n_jobs"):
-                est.n_jobs = 1
-
-    val_probs = model.predict_proba(val_df[FEATURE_COLUMNS])[:, 1]
-    opt_threshold = _find_optimal_threshold(val_df, y_val, val_probs)
-
-    probs_up = model.predict_proba(test_df[FEATURE_COLUMNS])[:, 1]
-    metrics = _evaluate_predictions(test_df, y_test, probs_up, opt_threshold=opt_threshold)
+    model, opt_threshold, metrics = await asyncio.to_thread(_fit_and_eval)
 
     meta = {
         "timeframe": timeframe,
@@ -329,93 +330,96 @@ def load_model(timeframe: str = "1m", horizon: int = 3) -> tuple[VotingClassifie
 async def backtest_pair(pair: str, timeframe: str = "1m", horizon: int = 3) -> dict[str, Any]:
     """Run honest chronological out-of-sample backtest on a single pair."""
     df, source = await fetch_candles(pair, timeframe=timeframe, limit=800, use_cache=False)
-    valid, y = _prepare_dataset(df, horizon)
-    if len(valid) < 120:
-        raise RuntimeError(f"Not enough candles for backtest on {pair} ({len(valid)} rows)")
+    def _run_bt() -> dict[str, Any]:
+        valid, y = _prepare_dataset(df, horizon)
+        if len(valid) < 120:
+            raise RuntimeError(f"Not enough candles for backtest on {pair} ({len(valid)} rows)")
+        split_idx = int(len(valid) * 0.70)
+        test_start = split_idx + horizon
+        train_df, y_train = valid.iloc[:split_idx], y.iloc[:split_idx]
+        test_df, y_test = valid.iloc[test_start:], y.iloc[test_start:]
 
-    split_idx = int(len(valid) * 0.70)
-    test_start = split_idx + horizon
-    train_df, y_train = valid.iloc[:split_idx], y.iloc[:split_idx]
-    test_df, y_test = valid.iloc[test_start:], y.iloc[test_start:]
+        model, meta = load_model(timeframe, horizon)
+        if model is None:
+            model = _build_estimator()
+            model.fit(train_df[FEATURE_COLUMNS], y_train)
+        opt_th = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
+        probs_up = model.predict_proba(test_df[FEATURE_COLUMNS])[:, 1]
+        metrics = _evaluate_predictions(test_df, y_test, probs_up, opt_threshold=opt_th)
+        return {
+            "pair": pair,
+            "timeframe": timeframe,
+            "horizon": horizon,
+            "expiration_minutes": TIMEFRAMES[timeframe]["minutes"] * horizon,
+            "source": source,
+            "model_trained_at": meta.get("trained_at") if meta else None,
+            "metrics": metrics,
+        }
 
-    model, meta = load_model(timeframe, horizon)
-    if model is None:
-        # Train a quick pair-specific model if global model isn't trained yet
-        model = _build_estimator()
-        model.fit(train_df[FEATURE_COLUMNS], y_train)
-
-    probs_up = model.predict_proba(test_df[FEATURE_COLUMNS])[:, 1]
-    metrics = _evaluate_predictions(test_df, y_test, probs_up)
-
-    return {
-        "pair": pair,
-        "timeframe": timeframe,
-        "horizon": horizon,
-        "expiration_minutes": TIMEFRAMES[timeframe]["minutes"] * horizon,
-        "source": source,
-        "model_trained_at": meta.get("trained_at") if meta else None,
-        "metrics": metrics,
-    }
+    return await asyncio.to_thread(_run_bt)
 
 
 async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mode: str = "balanced") -> dict[str, Any]:
     """Generate a live trading signal combining trained ML model + technical indicators."""
     df, source = await fetch_candles(pair, timeframe=timeframe, limit=220, use_cache=True)
-    feat_df = compute_indicators(df)
-    latest = feat_df.iloc[-1]
-    tech = technical_confluence(latest)
 
-    model, meta = load_model(timeframe, horizon)
-    if model is None:
-        prob_up = 0.50
-        ml_ready = False
-    else:
-        x_latest = feat_df[FEATURE_COLUMNS].iloc[[-1]]
-        prob_up = float(model.predict_proba(x_latest)[0, 1])
-        ml_ready = True
+    def _infer() -> dict[str, Any]:
+        feat_df = compute_indicators(df)
+        latest = feat_df.iloc[-1]
+        tech = technical_confluence(latest)
 
-    opt_threshold = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
-    direction, confidence = _combine_signal(prob_up, tech["score"], mode=mode, opt_threshold=opt_threshold)
+        model, meta = load_model(timeframe, horizon)
+        if model is None:
+            prob_up = 0.50
+            ml_ready = False
+        else:
+            x_latest = feat_df[FEATURE_COLUMNS].iloc[[-1]]
+            prob_up = float(model.predict_proba(x_latest)[0, 1])
+            ml_ready = True
 
-    # Anti-false-signal guards: flat market OR abnormal news/whipsaw spike
-    warning = ""
-    if tech["atr_pct"] < 0.004:
-        warning = "Низкая волатильность / рынок закрыт (флэт) — высокий риск случайного закрытия."
-        if mode != "active" and direction != "WAIT" and confidence < 0.62:
-            direction = "WAIT"
-    elif float(latest["spike_ratio"]) > 3.5:
-        warning = "Аномальный импульсный выброс свечи — высокий риск ложного сигнала."
-        if mode == "strict":
-            direction = "WAIT"
+        opt_threshold = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
+        direction, confidence = _combine_signal(prob_up, tech["score"], mode=mode, opt_threshold=opt_threshold)
 
-    decimals = PAIRS[pair]["decimals"]
-    exp_minutes = TIMEFRAMES[timeframe]["minutes"] * horizon
+        warning = ""
+        if tech["atr_pct"] < 0.004:
+            warning = "Низкая волатильность / рынок закрыт (флэт) — высокий риск случайного закрытия."
+            if mode != "active" and direction != "WAIT" and confidence < 0.62:
+                direction = "WAIT"
+        elif float(latest["spike_ratio"]) > 3.5:
+            warning = "Аномальный импульсный выброс свечи — высокий риск ложного сигнала."
+            if mode == "strict":
+                direction = "WAIT"
 
-    return {
-        "pair": pair,
-        "market": PAIRS[pair]["market"],
-        "timeframe": timeframe,
-        "horizon": horizon,
-        "expiration_minutes": exp_minutes,
-        "source": source,
-        "price": round(float(latest["close"]), decimals),
-        "candle_time": int(latest["time"]),
-        "direction": direction,
-        "confidence": round(confidence * 100, 1),
-        "ml_prob_up": round(prob_up * 100, 1),
-        "ml_ready": ml_ready,
-        "tech_score": tech["score"],
-        "tech_max": tech["max_score"],
-        "indicators": tech["reasons"],
-        "metrics_snapshot": {
-            "rsi_14": tech["rsi_14"],
-            "bb_pct": tech["bb_pct"],
-            "stoch_k": tech["stoch_k"],
-            "atr_pct": tech["atr_pct"],
-            "ema9": round(float(latest["ema9"]), decimals),
-            "ema21": round(float(latest["ema21"]), decimals),
-        },
-        "warning": warning,
-        "model_winrate": meta.get("metrics", {}).get("winrate") if meta else None,
-        "generated_at": int(time.time()),
-    }
+        decimals = PAIRS[pair]["decimals"]
+        exp_minutes = TIMEFRAMES[timeframe]["minutes"] * horizon
+
+        return {
+            "pair": pair,
+            "market": PAIRS[pair]["market"],
+            "timeframe": timeframe,
+            "horizon": horizon,
+            "expiration_minutes": exp_minutes,
+            "source": source,
+            "price": round(float(latest["close"]), decimals),
+            "candle_time": int(latest["time"]),
+            "direction": direction,
+            "confidence": round(confidence * 100, 1),
+            "ml_prob_up": round(prob_up * 100, 1),
+            "ml_ready": ml_ready,
+            "tech_score": tech["score"],
+            "tech_max": tech["max_score"],
+            "indicators": tech["reasons"],
+            "metrics_snapshot": {
+                "rsi_14": tech["rsi_14"],
+                "bb_pct": tech["bb_pct"],
+                "stoch_k": tech["stoch_k"],
+                "atr_pct": tech["atr_pct"],
+                "ema9": round(float(latest["ema9"]), decimals),
+                "ema21": round(float(latest["ema21"]), decimals),
+            },
+            "warning": warning,
+            "model_winrate": meta.get("metrics", {}).get("winrate") if meta else None,
+            "generated_at": int(time.time()),
+        }
+
+    return await asyncio.to_thread(_infer)

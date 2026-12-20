@@ -33,17 +33,17 @@ app.add_middleware(
 
 
 async def _warm_crypto_cache_loop() -> None:
-    """Keep live crypto candles warm in memory so UI/bot responses are near-instant."""
-    crypto_pairs = [name for name, cfg in PAIRS.items() if cfg["market"] == "crypto"]
+    """Gently keep top crypto candles warm without saturating free-tier CPU."""
+    top_pairs = ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "DOGE/USD", "ADA/USD"]
+    await asyncio.sleep(5)
     while True:
-        try:
-            await asyncio.gather(
-                *[fetch_candles(p, timeframe="1m", limit=220, use_cache=False) for p in crypto_pairs],
-                return_exceptions=True,
-            )
-        except Exception:
-            pass
-        await asyncio.sleep(12)
+        for p in top_pairs:
+            try:
+                await fetch_candles(p, timeframe="1m", limit=220, use_cache=False)
+            except Exception:
+                pass
+            await asyncio.sleep(2)
+        await asyncio.sleep(25)
 
 
 @app.on_event("startup")
@@ -79,7 +79,8 @@ async def health() -> dict[str, Any]:
     return {
         "ok": True,
         "model_ready": meta is not None,
-        "model_meta": meta,
+        "winrate": meta.get("metrics", {}).get("winrate") if meta else None,
+        "train_samples": meta.get("train_samples") if meta else None,
     }
 
 
@@ -163,7 +164,7 @@ async def api_scan(
 @app.post("/api/train")
 async def api_train(req: TrainRequest) -> dict[str, Any]:
     try:
-        meta = await train_model(timeframe=req.timeframe, horizon=req.horizon)
+        meta = await train_model(timeframe=req.timeframe, horizon=req.horizon, candles_per_pair=1500)
         return {"ok": True, "meta": meta}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
