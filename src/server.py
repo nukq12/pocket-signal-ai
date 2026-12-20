@@ -32,24 +32,11 @@ app.add_middleware(
 )
 
 
-async def _warm_crypto_cache_loop() -> None:
-    """Gently keep top crypto candles warm without saturating free-tier CPU."""
-    top_pairs = ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "DOGE/USD", "ADA/USD"]
-    await asyncio.sleep(5)
-    while True:
-        for p in top_pairs:
-            try:
-                await fetch_candles(p, timeframe="1m", limit=220, use_cache=False)
-            except Exception:
-                pass
-            await asyncio.sleep(2)
-        await asyncio.sleep(25)
-
-
 @app.on_event("startup")
 async def _startup() -> None:
     init_db()
-    asyncio.create_task(_warm_crypto_cache_loop())
+    # Preload default model once at startup so /api/health and first signal are instant
+    load_model("1m", 3)
 
 
 class TrainRequest(BaseModel):
@@ -75,13 +62,7 @@ async def index() -> FileResponse:
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
-    _, meta = load_model("1m", 3)
-    return {
-        "ok": True,
-        "model_ready": meta is not None,
-        "winrate": meta.get("metrics", {}).get("winrate") if meta else None,
-        "train_samples": meta.get("train_samples") if meta else None,
-    }
+    return {"ok": True}
 
 
 @app.get("/api/pairs")
@@ -100,7 +81,11 @@ async def api_candles(
 ) -> dict[str, Any]:
     try:
         df, source = await fetch_candles(pair, timeframe=tf, limit=max(limit, 80))
-        feat = compute_indicators(df).tail(limit)
+        close = df["close"].astype(float)
+        df = df.copy()
+        df["ema9"] = close.ewm(span=9, adjust=False).mean()
+        df["ema21"] = close.ewm(span=21, adjust=False).mean()
+        feat = df.tail(limit)
         candles = candles_to_json(feat)
         ema9 = [
             {"time": int(r.time), "value": round(float(r.ema9), 6)}

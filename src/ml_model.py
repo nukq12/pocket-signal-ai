@@ -23,8 +23,11 @@ from .config import DEFAULT_PAYOUT_RATE, MODELS_DIR, PAIRS, TIMEFRAMES
 from .indicators import FEATURE_COLUMNS, compute_indicators, technical_confluence
 from .market_data import fetch_binance_deep, fetch_candles
 
-# Cache loaded models in memory
+# Cache loaded models and recent signals in memory to keep free-tier CPU low
 _MODEL_CACHE: dict[str, dict[str, Any]] = {}
+_SIGNAL_CACHE: dict[tuple[str, str, int, str], tuple[float, dict[str, Any]]] = {}
+_SIGNAL_CACHE_TTL = 10.0
+_INFER_SEM = asyncio.Semaphore(2)
 
 
 def _model_path(timeframe: str, horizon: int) -> Path:
@@ -361,6 +364,13 @@ async def backtest_pair(pair: str, timeframe: str = "1m", horizon: int = 3) -> d
 
 async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mode: str = "balanced") -> dict[str, Any]:
     """Generate a live trading signal combining trained ML model + technical indicators."""
+    cache_key = (pair, timeframe, horizon, mode)
+    now = time.time()
+    if cache_key in _SIGNAL_CACHE:
+        ts, cached = _SIGNAL_CACHE[cache_key]
+        if now - ts < _SIGNAL_CACHE_TTL:
+            return cached
+
     df, source = await fetch_candles(pair, timeframe=timeframe, limit=220, use_cache=True)
 
     def _infer() -> dict[str, Any]:
@@ -422,4 +432,7 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
             "generated_at": int(time.time()),
         }
 
-    return await asyncio.to_thread(_infer)
+    async with _INFER_SEM:
+        result = await asyncio.to_thread(_infer)
+    _SIGNAL_CACHE[cache_key] = (time.time(), result)
+    return result
