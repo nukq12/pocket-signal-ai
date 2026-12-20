@@ -115,15 +115,11 @@ def _combine_signal(
             return "PUT", round(float(1.0 - blended_up), 4)
         return "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
 
-    # balanced (default): uses validation-tuned threshold
+    # balanced (default): require ML + technical agreement (never fire on tech_score == 0)
     th = opt_threshold
-    if blended_up >= th and tech_score >= 0:
+    if blended_up >= th and tech_score >= 1:
         return "CALL", round(float(blended_up), 4)
-    if blended_up <= (1.0 - th) and tech_score <= 0:
-        return "PUT", round(float(1.0 - blended_up), 4)
-    if blended_up >= (th + 0.03):
-        return "CALL", round(float(blended_up), 4)
-    if blended_up <= (1.0 - th - 0.03):
+    if blended_up <= (1.0 - th) and tech_score <= -1:
         return "PUT", round(float(1.0 - blended_up), 4)
 
     return "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
@@ -375,15 +371,19 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
 
     def _infer() -> dict[str, Any]:
         feat_df = compute_indicators(df)
-        latest = feat_df.iloc[-1]
-        tech = technical_confluence(latest)
+        # Use the last COMPLETED candle (-2) for ML & indicator features to match training distribution
+        # (iloc[-1] is an incomplete live candle with partial volume/body that causes false ML signals)
+        closed_idx = -2 if len(feat_df) >= 2 else -1
+        latest_closed = feat_df.iloc[closed_idx]
+        live_row = feat_df.iloc[-1]
+        tech = technical_confluence(latest_closed)
 
         model, meta = load_model(timeframe, horizon)
         if model is None:
             prob_up = 0.50
             ml_ready = False
         else:
-            x_latest = feat_df[FEATURE_COLUMNS].iloc[[-1]]
+            x_latest = feat_df[FEATURE_COLUMNS].iloc[[closed_idx]]
             prob_up = float(model.predict_proba(x_latest)[0, 1])
             ml_ready = True
 
@@ -391,13 +391,18 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
         direction, confidence = _combine_signal(prob_up, tech["score"], mode=mode, opt_threshold=opt_threshold)
 
         warning = ""
-        if tech["atr_pct"] < 0.004:
+        candle_age = int(time.time()) - int(live_row["time"])
+        max_allowed_age = TIMEFRAMES[timeframe]["minutes"] * 60 * 3 + 180
+        if candle_age > max_allowed_age:
+            warning = "Котировки по этой паре сейчас устарели или рынок закрыт."
+            direction = "WAIT"
+        elif tech["atr_pct"] < 0.004:
             warning = "Низкая волатильность / рынок закрыт (флэт) — высокий риск случайного закрытия."
             if mode != "active" and direction != "WAIT" and confidence < 0.62:
                 direction = "WAIT"
-        elif float(latest["spike_ratio"]) > 3.5:
+        elif float(latest_closed["spike_ratio"]) > 3.5:
             warning = "Аномальный импульсный выброс свечи — высокий риск ложного сигнала."
-            if mode == "strict":
+            if mode != "active":
                 direction = "WAIT"
 
         decimals = PAIRS[pair]["decimals"]
@@ -410,8 +415,8 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
             "horizon": horizon,
             "expiration_minutes": exp_minutes,
             "source": source,
-            "price": round(float(latest["close"]), decimals),
-            "candle_time": int(latest["time"]),
+            "price": round(float(live_row["close"]), decimals),
+            "candle_time": int(live_row["time"]),
             "direction": direction,
             "confidence": round(confidence * 100, 1),
             "ml_prob_up": round(prob_up * 100, 1),
@@ -424,8 +429,8 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
                 "bb_pct": tech["bb_pct"],
                 "stoch_k": tech["stoch_k"],
                 "atr_pct": tech["atr_pct"],
-                "ema9": round(float(latest["ema9"]), decimals),
-                "ema21": round(float(latest["ema21"]), decimals),
+                "ema9": round(float(latest_closed["ema9"]), decimals),
+                "ema21": round(float(latest_closed["ema21"]), decimals),
             },
             "warning": warning,
             "model_winrate": meta.get("metrics", {}).get("winrate") if meta else None,

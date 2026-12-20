@@ -104,14 +104,6 @@ PAIRS: dict[str, dict] = {
         "yahoo": "LINK-USD",
         "decimals": 2,
     },
-    "TON/USD": {
-        "name": "TON/USD",
-        "market": "crypto",
-        "binance": "TONUSDT",
-        "twelve": "TON/USD",
-        "yahoo": "TON-USD",
-        "decimals": 3,
-    },
     "DOT/USD": {
         "name": "DOT/USD",
         "market": "crypto",
