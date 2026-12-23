@@ -6,7 +6,7 @@ import time
 from typing import Any
 
 from aiogram import Bot, Dispatcher, F, Router
-from aiogram.filters import CommandStart
+from aiogram.filters import Command, CommandStart
 from aiogram.types import (
     CallbackQuery,
     InlineKeyboardButton,
@@ -29,6 +29,7 @@ from .demo_journal import (
 )
 from .market_data import fetch_latest_price
 from .ml_model import backtest_pair, generate_signal, train_model
+from .pocket_ws import po_client
 
 logger = logging.getLogger("pocket_signal_bot")
 router = Router()
@@ -111,6 +112,42 @@ def _format_signal_text(s: dict[str, Any]) -> str:
         lines.append(f"\n⚠️ {s['warning']}")
     lines.append("\n<i>Сверяй цену с обычной (не OTC) парой на Pocket Option.</i>")
     return "\n".join(lines)
+
+
+@router.message(Command("ssid"))
+async def cmd_ssid(message: Message) -> None:
+    raw = (message.text or "").partition(" ")[2].strip()
+    try:
+        await message.delete()
+    except Exception:
+        pass
+    if not raw:
+        st = po_client.status()
+        status_line = "🟢 Подключён" if st["authenticated"] else "⚪ Не подключён"
+        await message.answer(
+            f"🔌 <b>Pocket Option SSID</b>: {status_line}\n\n"
+            "Чтобы получать живые OTC-котировки напрямую с Pocket Option, отправь:\n"
+            '<code>/ssid 42["auth",{"sessionToken":"...","uid":"...",...}]</code>\n\n'
+            "<i>Сообщение с твоим SSID бот удалит автоматически.</i>",
+            parse_mode="HTML",
+        )
+        return
+    wait_msg = await message.answer("🔄 Подключаюсь к Pocket Option по SSID...")
+    try:
+        st = await po_client.configure_ssid(raw, persist=True, wait_auth_sec=12.0)
+        if st["authenticated"]:
+            await wait_msg.edit_text(
+                f"🟢 <b>Pocket Option подключён ({st['mode'].upper()})!</b>\n"
+                "Теперь все OTC-пары в боте и Mini App получают живые котировки напрямую с брокера.",
+                parse_mode="HTML",
+            )
+        else:
+            await wait_msg.edit_text(
+                f"⚠️ Не удалось авторизоваться: {st.get('error') or 'проверь актуальность SSID.'}",
+                parse_mode="HTML",
+            )
+    except Exception as exc:
+        await wait_msg.edit_text(f"❌ Ошибка SSID: {exc}")
 
 
 @router.message(CommandStart())

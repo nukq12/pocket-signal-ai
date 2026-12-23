@@ -18,6 +18,7 @@ TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 WEBAPP_URL: str = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
 TWELVE_DATA_API_KEY: str = os.getenv("TWELVE_DATA_API_KEY", "").strip()
 OTCHARTS_API_KEY: str = os.getenv("OTCHARTS_API_KEY", "").strip()
+POCKET_OPTION_SSID: str = os.getenv("POCKET_OPTION_SSID", "").strip()
 HOST: str = os.getenv("HOST", "0.0.0.0")
 PORT: int = int(os.getenv("PORT", "8000"))
 AUTO_SIGNAL_MIN_CONFIDENCE: float = float(os.getenv("AUTO_SIGNAL_MIN_CONFIDENCE", "0.62"))
@@ -204,6 +205,18 @@ PAIRS: dict[str, dict] = {
         "market": "otc",
         "otcharts": "CHFJPY_otc",
         "decimals": 3,
+    },
+    "BTC/USD OTC": {
+        "name": "BTC/USD OTC",
+        "market": "otc",
+        "otcharts": "BTCUSD_otc",
+        "decimals": 2,
+    },
+    "ETH/USD OTC": {
+        "name": "ETH/USD OTC",
+        "market": "otc",
+        "otcharts": "ETHUSD_otc",
+        "decimals": 2,
     },
 }
 

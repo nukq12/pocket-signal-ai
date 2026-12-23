@@ -38,6 +38,8 @@ const ASSET_META = {
   "EUR/JPY OTC": { icon: "€¥", bg: "linear-gradient(135deg,#f59e0b,#6366f1)", label: "Pocket Option OTC" },
   "AUD/CAD OTC": { icon: "AC", bg: "linear-gradient(135deg,#f59e0b,#059669)", label: "Pocket Option OTC" },
   "CHF/JPY OTC": { icon: "₣¥", bg: "linear-gradient(135deg,#f59e0b,#0284c7)", label: "Pocket Option OTC" },
+  "BTC/USD OTC": { icon: "₿", bg: "linear-gradient(135deg,#f59e0b,#ea580c)", label: "Bitcoin OTC (PO)" },
+  "ETH/USD OTC": { icon: "Ξ", bg: "linear-gradient(135deg,#f59e0b,#6366f1)", label: "Ethereum OTC (PO)" },
 };
 
 function getAssetMeta(pair) {
@@ -149,7 +151,7 @@ function updateAssetTriggerUI() {
 
   document.getElementById("active-pair-name").textContent = state.pair;
   const tagEl = document.getElementById("active-market-tag");
-  tagEl.textContent = market === "crypto" ? "Крипта 24/7" : market === "otc" ? "OTC (OTCharts)" : "Forex";
+  tagEl.textContent = market === "crypto" ? "Крипта 24/7" : market === "otc" ? "Pocket Option OTC" : "Forex";
   tagEl.className = `market-tag ${market}`;
 
   document.getElementById("active-pair-sub").textContent = `${meta.label} · Нажми, чтобы сменить`;
@@ -656,6 +658,72 @@ function switchTab(tab) {
   if (tab === "scanner") runScanner();
 }
 
+async function refreshPoStatus() {
+  try {
+    const res = await fetch("/api/po/status");
+    if (!res.ok) return;
+    const st = await res.json();
+    const pill = document.getElementById("btn-open-ssid");
+    const pillText = document.getElementById("po-pill-text");
+    const box = document.getElementById("ssid-status-box");
+
+    if (st.authenticated) {
+      pill.classList.add("connected");
+      pillText.textContent = `PO ${st.mode.toUpperCase()}`;
+      box.className = "ssid-status-box ok";
+      box.textContent = `🟢 Подключено к Pocket Option (${st.mode.toUpperCase()}) · OTC-котировки активны`;
+    } else if (st.error) {
+      pill.classList.remove("connected");
+      pillText.textContent = "PO SSID";
+      box.className = "ssid-status-box err";
+      box.textContent = `⚠️ ${st.error}`;
+    } else {
+      pill.classList.remove("connected");
+      pillText.textContent = "PO SSID";
+      box.className = "ssid-status-box";
+      box.textContent = "Статус: не подключён (вставь Demo SSID для OTC-котировок)";
+    }
+  } catch (_) {}
+}
+
+async function submitSsid() {
+  const input = document.getElementById("ssid-input");
+  const raw = input.value.trim();
+  if (!raw) {
+    showToast("Вставь строку SSID из DevTools");
+    return;
+  }
+  const btn = document.getElementById("btn-save-ssid");
+  const txt = document.getElementById("btn-save-ssid-text");
+  btn.disabled = true;
+  txt.textContent = "⏳ Подключаюсь к Pocket Option...";
+  try {
+    const res = await fetch("/api/po/ssid", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ssid: raw }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Ошибка SSID");
+    await refreshPoStatus();
+    if (data.ok) {
+      input.value = "";
+      document.getElementById("ssid-modal").classList.add("hidden");
+      showToast("🟢 Pocket Option подключён! OTC-пары теперь активны.");
+      hapticNotify("success");
+    } else {
+      showToast(data.status?.error || "Не удалось авторизоваться — проверь SSID");
+      hapticNotify("warning");
+    }
+  } catch (err) {
+    showToast(err.message || "Ошибка подключения");
+    hapticNotify("error");
+  } finally {
+    btn.disabled = false;
+    txt.textContent = "🔌 Подключить и проверить";
+  }
+}
+
 function bindEvents() {
   // Bottom Nav
   document.querySelectorAll(".nav-btn").forEach((btn) => {
@@ -671,6 +739,20 @@ function bindEvents() {
   document.getElementById("asset-modal").addEventListener("click", (e) => {
     if (e.target.id === "asset-modal") closeAssetModal();
   });
+
+  // Pocket Option SSID Modal
+  document.getElementById("btn-open-ssid").addEventListener("click", () => {
+    haptic("light");
+    refreshPoStatus();
+    document.getElementById("ssid-modal").classList.remove("hidden");
+  });
+  document.getElementById("btn-close-ssid").addEventListener("click", () => {
+    document.getElementById("ssid-modal").classList.add("hidden");
+  });
+  document.getElementById("ssid-modal").addEventListener("click", (e) => {
+    if (e.target.id === "ssid-modal") document.getElementById("ssid-modal").classList.add("hidden");
+  });
+  document.getElementById("btn-save-ssid").addEventListener("click", submitSsid);
   document.getElementById("asset-search").addEventListener("input", renderModalList);
 
   document.querySelectorAll("#modal-market-tabs .mode-btn").forEach((btn) => {
@@ -760,6 +842,7 @@ async function boot() {
     updateAssetTriggerUI();
     await loadChartOnly();
     loadDemoTrades();
+    refreshPoStatus();
   } catch (_) {
     showToast("Не удалось подключиться к серверу");
   }

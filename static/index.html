@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=4" />
+  <link rel="stylesheet" href="/static/style.css?v=5" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -29,8 +29,14 @@
           <div class="brand-sub" id="data-source">Подключение к рынку...</div>
         </div>
       </div>
-      <div class="live-pill">
-        <span class="pulse"></span> LIVE
+      <div class="topbar-right">
+        <button class="po-pill" id="btn-open-ssid" type="button">
+          <span class="po-dot" id="po-dot"></span>
+          <span id="po-pill-text">PO SSID</span>
+        </button>
+        <div class="live-pill">
+          <span class="pulse"></span> LIVE
+        </div>
       </div>
     </header>
 
@@ -407,7 +413,41 @@
     </div>
   </div>
 
+  <!-- Pocket Option SSID Modal -->
+  <div class="modal-backdrop hidden" id="ssid-modal">
+    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Подключение Pocket Option SSID">
+      <div class="sheet-handle"></div>
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">🔌 Подключить Pocket Option (SSID)</h3>
+          <p class="sheet-sub">Бесплатные живые OTC-котировки напрямую с брокера</p>
+        </div>
+        <button class="sheet-close" id="btn-close-ssid" type="button" aria-label="Закрыть">✕</button>
+      </div>
+
+      <div class="ssid-status-box" id="ssid-status-box">Статус: не подключён</div>
+
+      <div class="ssid-steps">
+        <div><b>1.</b> Открой <b>демо-счёт</b> Pocket Option в браузере (рекомендуем именно Demo).</div>
+        <div><b>2.</b> Нажми <code>F12</code> → вкладка <b>Network</b> → фильтр <b>WS</b> → обнови страницу.</div>
+        <div><b>3.</b> Нажми на подключение <code>demo-api-eu.po.market</code> → вкладка <b>Messages</b>.</div>
+        <div><b>4.</b> Скопируй строку, начинающуюся с <code>42["auth",{...}]</code>, и вставь ниже:</div>
+      </div>
+
+      <textarea
+        id="ssid-input"
+        class="ssid-textarea"
+        rows="3"
+        placeholder='42["auth",{"sessionToken":"...","uid":"...","isDemo":1}]'
+      ></textarea>
+
+      <button class="btn-hero" id="btn-save-ssid" type="button">
+        <span class="btn-hero-content" id="btn-save-ssid-text">🔌 Подключить и проверить</span>
+      </button>
+    </div>
+  </div>
+
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=4"></script>
+  <script src="/static/app.js?v=5"></script>
 </body>
 </html>

@@ -20,6 +20,7 @@ from .demo_journal import (
 from .indicators import compute_indicators
 from .market_data import candles_to_json, fetch_candles
 from .ml_model import backtest_pair, generate_signal, load_model, train_model
+from .pocket_ws import po_client
 
 app = FastAPI(title="Pocket Signal ML Mini App", version="1.0.0")
 
@@ -37,6 +38,12 @@ async def _startup() -> None:
     init_db()
     # Preload default model once at startup so /api/health and first signal are instant
     load_model("1m", 3)
+    # Connect to Pocket Option WebSocket if SSID was previously saved or set in .env
+    await po_client.start_from_saved()
+
+
+class SsidRequest(BaseModel):
+    ssid: str
 
 
 class TrainRequest(BaseModel):
@@ -65,7 +72,21 @@ async def index() -> FileResponse:
 
 @app.get("/api/health")
 async def health() -> dict[str, Any]:
-    return {"ok": True}
+    return {"ok": True, "po": po_client.status()}
+
+
+@app.get("/api/po/status")
+async def api_po_status() -> dict[str, Any]:
+    return po_client.status()
+
+
+@app.post("/api/po/ssid")
+async def api_po_ssid(req: SsidRequest) -> dict[str, Any]:
+    try:
+        st = await po_client.configure_ssid(req.ssid, persist=True, wait_auth_sec=12.0)
+        return {"ok": st["authenticated"], "status": st}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @app.get("/api/pairs")

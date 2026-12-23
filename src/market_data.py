@@ -9,6 +9,7 @@ import pandas as pd
 import yfinance as yf
 
 from .config import OTCHARTS_API_KEY, PAIRS, TIMEFRAMES, TWELVE_DATA_API_KEY
+from .pocket_ws import po_client
 
 # Simple in-memory TTL cache + persistent HTTP client for low-latency requests
 _CACHE: dict[tuple[str, str, int], tuple[float, pd.DataFrame, str]] = {}
@@ -269,8 +270,17 @@ async def fetch_candles(pair: str, timeframe: str = "1m", limit: int = 300, use_
     source = ""
 
     if pair_cfg["market"] == "otc":
-        df = await _fetch_otcharts(pair_cfg["otcharts"], tf_cfg["otcharts_tf"], limit, venue="otc")
-        source = "OTCharts (OTC live)"
+        po_status = po_client.status()
+        if po_status["configured"]:
+            df = await po_client.fetch_candles(pair_cfg["otcharts"], period_sec=tf_cfg["otcharts_tf"], limit=limit)
+            source = f"Pocket Option WS ({po_status['mode'].upper()} live)"
+        elif OTCHARTS_API_KEY:
+            df = await _fetch_otcharts(pair_cfg["otcharts"], tf_cfg["otcharts_tf"], limit, venue="otc")
+            source = "OTCharts (OTC live)"
+        else:
+            raise RuntimeError(
+                "Подключи Pocket Option Demo SSID (кнопка «🔌 PO SSID» вверху), чтобы получать бесплатные живые OTC-котировки."
+            )
     elif pair_cfg["market"] == "crypto":
         try:
             df = await _fetch_binance(pair_cfg["binance"], tf_cfg["binance"], limit)
