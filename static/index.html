@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=12" />
+  <link rel="stylesheet" href="/static/style.css?v=13" />
 </head>
 <body>
   <div class="app-shell">
@@ -109,16 +109,12 @@
 
           <!-- Collapsible Details (hidden by default for minimalism) -->
           <button class="details-toggle" id="btn-toggle-details" type="button">
-            <span>Подробнее и демо-сделка</span>
+            <span>Подробнее об индикаторах</span>
             <span id="details-arrow">⌄</span>
           </button>
 
           <div class="details-body hidden" id="details-body">
             <div class="ind-list" id="ind-list"></div>
-            <div class="demo-row">
-              <button class="btn-mini-call" id="btn-demo-call" type="button">▲ Демо CALL ($10)</button>
-              <button class="btn-mini-put" id="btn-demo-put" type="button">▼ Демо PUT ($10)</button>
-            </div>
           </div>
         </div>
       </section>
@@ -132,56 +128,7 @@
         <div id="chart-container" class="chart-box"></div>
       </section>
     </main>
-
-    <!-- TAB 2: SCANNER -->
-    <main id="tab-scanner" class="tab-view">
-      <section class="card">
-        <div class="row-between">
-          <h2 class="sec-title">Сканер Pocket Option</h2>
-          <button class="btn-small" id="btn-run-scan" type="button">↻ Обновить</button>
-        </div>
-        <div class="seg-bar" id="scanner-market-filter">
-          <button class="seg-btn active" data-market="currency" type="button">Валюты</button>
-          <button class="seg-btn" data-market="crypto" type="button">Крипта</button>
-          <button class="seg-btn" data-market="other" type="button">Акции/Сырьё</button>
-          <button class="seg-btn" data-market="all" type="button">Все</button>
-        </div>
-        <div id="scanner-list" class="list-stack">
-          <div class="empty-state">Нажми «Обновить» для сканирования</div>
-        </div>
-      </section>
-    </main>
-
-    <!-- TAB 3: DEMO -->
-    <main id="tab-demo" class="tab-view">
-      <section class="card">
-        <div class="row-between">
-          <h2 class="sec-title">Демо-счёт</h2>
-          <button class="btn-small danger" id="btn-reset-demo" type="button">Сброс</button>
-        </div>
-        <div class="demo-summary">
-          <div>
-            <div class="demo-bal" id="demo-balance">$1000.00</div>
-            <div class="demo-pnl" id="demo-pnl">+$0.00</div>
-          </div>
-          <div class="demo-stats">
-            <div>Винрейт: <strong id="demo-winrate">0%</strong></div>
-            <div>Плюс/Минус: <strong id="demo-wl">0 / 0</strong></div>
-          </div>
-        </div>
-        <div id="trades-list" class="list-stack">
-          <div class="empty-state">Сделок пока нет</div>
-        </div>
-      </section>
-    </main>
   </div>
-
-  <!-- Minimal 3-Tab Bottom Navigation -->
-  <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="signal" type="button">⚡ Сигнал</button>
-    <button class="nav-btn" data-tab="scanner" type="button">🔍 Сканер</button>
-    <button class="nav-btn" data-tab="demo" type="button">📊 Демо</button>
-  </nav>
 
   <!-- Asset Picker Sheet -->
   <div class="modal-backdrop hidden" id="asset-modal">
@@ -223,6 +170,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=12"></script>
+  <script src="/static/app.js?v=13"></script>
 </body>
 </html>

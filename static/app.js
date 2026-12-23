@@ -523,10 +523,6 @@ function switchTab(tab) {
 }
 
 function bindEvents() {
-  document.querySelectorAll(".nav-btn").forEach((b) =>
-    b.addEventListener("click", () => { haptic("light"); switchTab(b.dataset.tab); })
-  );
-
   document.querySelectorAll("#exp-presets .exp-pill").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("light");
@@ -576,16 +572,6 @@ function bindEvents() {
     });
   });
 
-  // Scanner filter
-  document.querySelectorAll("#scanner-market-filter .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      state.scannerMarket = btn.dataset.market;
-      document.querySelectorAll("#scanner-market-filter .seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      runScanner();
-    });
-  });
-
   // SSID modal
   document.getElementById("btn-open-ssid").addEventListener("click", () => {
     refreshPoStatus();
@@ -628,15 +614,6 @@ function bindEvents() {
       btn.textContent = "Подключить";
     }
   });
-
-  document.getElementById("btn-demo-call").addEventListener("click", () => openDemoTrade("CALL"));
-  document.getElementById("btn-demo-put").addEventListener("click", () => openDemoTrade("PUT"));
-  document.getElementById("btn-run-scan").addEventListener("click", runScanner);
-  document.getElementById("btn-reset-demo").addEventListener("click", async () => {
-    await fetch(`/api/trades/reset?user_id=${encodeURIComponent(USER_ID)}`, { method: "POST" });
-    showToast("Демо-счёт сброшен");
-    loadDemoTrades();
-  });
 }
 
 async function boot() {
@@ -645,16 +622,12 @@ async function boot() {
   try {
     await loadPairsCatalog();
     await loadChartOnly();
-    loadDemoTrades();
     refreshPoStatus();
   } catch (_) {}
 
   setInterval(() => {
-    if (document.getElementById("tab-signal").classList.contains("active")) loadChartOnly();
+    loadChartOnly();
   }, 10000);
-  setInterval(() => {
-    if (document.getElementById("tab-demo").classList.contains("active")) loadDemoTrades();
-  }, 5000);
 }
 
 boot();
