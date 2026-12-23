@@ -57,7 +57,10 @@ class DemoTradeRequest(BaseModel):
 
 @app.get("/")
 async def index() -> FileResponse:
-    return FileResponse(STATIC_DIR / "index.html")
+    return FileResponse(
+        STATIC_DIR / "index.html",
+        headers={"Cache-Control": "no-store, no-cache, must-revalidate, max-age=0"},
+    )
 
 
 @app.get("/api/health")
@@ -113,9 +116,10 @@ async def api_signal(
     tf: str = Query("1m"),
     horizon: int = Query(3, ge=1, le=10),
     mode: str = Query("balanced"),
+    fresh: bool = Query(False),
 ) -> dict[str, Any]:
     try:
-        return await generate_signal(pair, timeframe=tf, horizon=horizon, mode=mode)
+        return await generate_signal(pair, timeframe=tf, horizon=horizon, mode=mode, fresh=fresh)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 

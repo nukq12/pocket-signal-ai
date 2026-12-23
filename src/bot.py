@@ -44,7 +44,7 @@ def _main_keyboard(chat_id: int) -> InlineKeyboardMarkup:
         rows.append(
             [
                 InlineKeyboardButton(
-                    text="📱 Открыть приложение (Mini App)",
+                    text="⚡ Открыть Mini App (Сигналы + График)",
                     web_app=WebAppInfo(url=WEBAPP_URL),
                 )
             ]
@@ -53,12 +53,12 @@ def _main_keyboard(chat_id: int) -> InlineKeyboardMarkup:
     rows.extend(
         [
             [
-                InlineKeyboardButton(text="⚡ Быстрый сигнал", callback_data="menu:pairs"),
-                InlineKeyboardButton(text="🔍 Сканер рынка", callback_data="action:scan"),
+                InlineKeyboardButton(text="🪙 Крипта 24/7", callback_data="menu:pairs:crypto"),
+                InlineKeyboardButton(text="💱 Forex пары", callback_data="menu:pairs:forex"),
             ],
             [
-                InlineKeyboardButton(text="🧠 Бэктест BTC/USD", callback_data="action:bt:BTC/USD"),
-                InlineKeyboardButton(text="📊 Демо-статистика", callback_data="action:stats"),
+                InlineKeyboardButton(text="🔍 Найти лучший сигнал", callback_data="action:scan"),
+                InlineKeyboardButton(text="📊 Демо-счёт", callback_data="action:stats"),
             ],
             [
                 InlineKeyboardButton(
@@ -71,30 +71,44 @@ def _main_keyboard(chat_id: int) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
-def _pairs_keyboard() -> InlineKeyboardMarkup:
+def _pairs_keyboard(market: str = "crypto") -> InlineKeyboardMarkup:
+    pairs = [name for name, cfg in PAIRS.items() if cfg["market"] == market]
     buttons: list[InlineKeyboardButton] = [
         InlineKeyboardButton(text=p, callback_data=f"sig:{p}")
-        for p in ["BTC/USD", "ETH/USD", "SOL/USD", "XRP/USD", "EUR/USD", "GBP/USD", "USD/JPY", "AUD/USD"]
+        for p in pairs
     ]
     rows = [buttons[i : i + 2] for i in range(0, len(buttons), 2)]
-    rows.append([InlineKeyboardButton(text="⬅️ Назад", callback_data="menu:home")])
+    other = "forex" if market == "crypto" else "crypto"
+    other_lbl = "💱 Перейти к Forex" if other == "forex" else "🪙 Перейти к Крипте 24/7"
+    rows.append([InlineKeyboardButton(text=other_lbl, callback_data=f"menu:pairs:{other}")])
+    rows.append([InlineKeyboardButton(text="⬅️ Главное меню", callback_data="menu:home")])
     return InlineKeyboardMarkup(inline_keyboard=rows)
 
 
 def _format_signal_text(s: dict[str, Any]) -> str:
-    icon = "🟢 ВВЕРХ (CALL)" if s["direction"] == "CALL" else "🔴 ВНИЗ (PUT)" if s["direction"] == "PUT" else "⏳ ОЖИДАНИЕ"
+    if s["direction"] == "CALL":
+        icon = "🟢 ВВЕРХ (CALL)"
+    elif s["direction"] == "PUT":
+        icon = "🔴 ВНИЗ (PUT)"
+    else:
+        icon = "⏸ ОЖИДАНИЕ (WAIT)"
     ml_txt = f"{s['ml_prob_up']}%" if s["ml_ready"] else "не обучена"
+    trend_map = {"UP": "↗ Рост", "DOWN": "↘ Падение", "FLAT": "→ Флэт"}
+    trend_txt = trend_map.get(s.get("trend_htf", "FLAT"), "→ Флэт")
     lines = [
-        f"<b>{s['pair']}</b> ({s['timeframe']} · экспирация {s['expiration_minutes']} мин)",
+        f"<b>{s['pair']}</b> · {s['timeframe']} · экспирация <b>{s['expiration_minutes']} мин</b>",
         f"Сигнал: <b>{icon}</b>",
         f"Уверенность: <b>{s['confidence']}%</b>",
         f"Цена входа: <code>{s['price']}</code>",
-        f"ML (вероятность роста): {ml_txt} | Теханализ: {s['tech_score']:+d}/{s['tech_max']}",
+        f"ML (рост): {ml_txt} | Теханализ: {s['tech_score']:+d}/{s['tech_max']} | Тренд: {trend_txt}",
+        f"Уровни: 🟢 <code>{s.get('support', '—')}</code> / 🔴 <code>{s.get('resistance', '—')}</code>",
         f"Источник: {s['source']}",
     ]
-    if s.get("warning"):
-        lines.append(f"⚠️ {s['warning']}")
-    lines.append("\n<i>Сверь цену с обычной (не OTC) парой на Pocket Option.</i>")
+    if s.get("wait_reason") and s["direction"] == "WAIT":
+        lines.append(f"\nℹ️ {s['wait_reason']}")
+    elif s.get("warning"):
+        lines.append(f"\n⚠️ {s['warning']}")
+    lines.append("\n<i>Сверяй цену с обычной (не OTC) парой на Pocket Option.</i>")
     return "\n".join(lines)
 
 
@@ -128,11 +142,15 @@ async def cb_home(call: CallbackQuery) -> None:
     await call.answer()
 
 
-@router.callback_query(F.data == "menu:pairs")
+@router.callback_query(F.data.startswith("menu:pairs"))
 async def cb_pairs(call: CallbackQuery) -> None:
+    parts = call.data.split(":")
+    market = parts[2] if len(parts) >= 3 else "crypto"
+    title = "🪙 Выбери криптовалюту (24/7):" if market == "crypto" else "💱 Выбери валютную пару (Forex, Пн–Пт):"
     await call.message.edit_text(
-        "Выбери пару для мгновенного AI + теханализа (таймфрейм 1m, экспирация 3 мин):",
-        reply_markup=_pairs_keyboard(),
+        f"<b>{title}</b>\nНажми на пару, чтобы получить свежий AI + теханализ сигнал (экспирация 3 мин).",
+        parse_mode="HTML",
+        reply_markup=_pairs_keyboard(market),
     )
     await call.answer()
 
@@ -140,9 +158,10 @@ async def cb_pairs(call: CallbackQuery) -> None:
 @router.callback_query(F.data.startswith("sig:"))
 async def cb_signal(call: CallbackQuery) -> None:
     pair = call.data.split(":", 1)[1]
-    await call.answer("Анализирую рынок...")
+    await call.answer("Анализирую свежие свечи...")
     try:
-        sig = await generate_signal(pair, timeframe="1m", horizon=3)
+        sig = await generate_signal(pair, timeframe="1m", horizon=3, fresh=True)
+        market = PAIRS.get(pair, {}).get("market", "crypto")
         kb = InlineKeyboardMarkup(
             inline_keyboard=[
                 [
@@ -150,8 +169,8 @@ async def cb_signal(call: CallbackQuery) -> None:
                     InlineKeyboardButton(text="🔴 Демо PUT ($10)", callback_data=f"demo:{pair}:PUT:{sig['price']}"),
                 ],
                 [
-                    InlineKeyboardButton(text="↻ Обновить", callback_data=f"sig:{pair}"),
-                    InlineKeyboardButton(text="⬅️ Пары", callback_data="menu:pairs"),
+                    InlineKeyboardButton(text="⚡ Свежий сигнал", callback_data=f"sig:{pair}"),
+                    InlineKeyboardButton(text="⬅️ Пары", callback_data=f"menu:pairs:{market}"),
                 ],
             ]
         )

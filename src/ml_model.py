@@ -358,16 +358,22 @@ async def backtest_pair(pair: str, timeframe: str = "1m", horizon: int = 3) -> d
     return await asyncio.to_thread(_run_bt)
 
 
-async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mode: str = "balanced") -> dict[str, Any]:
+async def generate_signal(
+    pair: str,
+    timeframe: str = "1m",
+    horizon: int = 3,
+    mode: str = "balanced",
+    fresh: bool = False,
+) -> dict[str, Any]:
     """Generate a live trading signal combining trained ML model + technical indicators."""
     cache_key = (pair, timeframe, horizon, mode)
     now = time.time()
-    if cache_key in _SIGNAL_CACHE:
+    if not fresh and cache_key in _SIGNAL_CACHE:
         ts, cached = _SIGNAL_CACHE[cache_key]
         if now - ts < _SIGNAL_CACHE_TTL:
             return cached
 
-    df, source = await fetch_candles(pair, timeframe=timeframe, limit=220, use_cache=True)
+    df, source = await fetch_candles(pair, timeframe=timeframe, limit=220, use_cache=not fresh)
 
     def _infer() -> dict[str, Any]:
         feat_df = compute_indicators(df)
@@ -390,22 +396,58 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
         opt_threshold = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
         direction, confidence = _combine_signal(prob_up, tech["score"], mode=mode, opt_threshold=opt_threshold)
 
+        # Higher-timeframe trend proxy (EMA 50 vs EMA 200)
+        ema50 = float(latest_closed["ema50"])
+        ema200 = float(latest_closed["ema200"])
+        close_closed = float(latest_closed["close"])
+        if ema50 > ema200 and close_closed >= ema50:
+            trend_htf = "UP"
+        elif ema50 < ema200 and close_closed <= ema50:
+            trend_htf = "DOWN"
+        else:
+            trend_htf = "FLAT"
+
+        # Support / resistance over last 30 candles
+        recent_30 = feat_df.tail(30)
+        decimals = PAIRS[pair]["decimals"]
+        support = round(float(recent_30["low"].min()), decimals)
+        resistance = round(float(recent_30["high"].max()), decimals)
+
         warning = ""
+        wait_reason = ""
         candle_age = int(time.time()) - int(live_row["time"])
         max_allowed_age = TIMEFRAMES[timeframe]["minutes"] * 60 * 3 + 180
         if candle_age > max_allowed_age:
             warning = "Котировки по этой паре сейчас устарели или рынок закрыт."
+            wait_reason = "Рынок сейчас закрыт (для Forex торговля Пн–Пт). Выбери криптовалюту 24/7."
             direction = "WAIT"
         elif tech["atr_pct"] < 0.004:
-            warning = "Низкая волатильность / рынок закрыт (флэт) — высокий риск случайного закрытия."
+            warning = "Низкая волатильность / флэт — высокий риск случайного закрытия."
             if mode != "active" and direction != "WAIT" and confidence < 0.62:
                 direction = "WAIT"
+                wait_reason = "Слишком слабая волатильность (флэт) — лучше дождаться импульса."
         elif float(latest_closed["spike_ratio"]) > 3.5:
             warning = "Аномальный импульсный выброс свечи — высокий риск ложного сигнала."
             if mode != "active":
                 direction = "WAIT"
+                wait_reason = "Резкий импульсный выброс на последней свече — опасно заходить на откате."
 
-        decimals = PAIRS[pair]["decimals"]
+        if direction == "WAIT" and not wait_reason:
+            if tech["score"] == 0:
+                wait_reason = "Индикаторы в нейтральной зоне — нет чёткого перевеса покупателей или продавцов."
+            elif (prob_up > 0.52 and tech["score"] < 0) or (prob_up < 0.48 and tech["score"] > 0):
+                wait_reason = "ML-модель и теханализ расходятся — вход пропущен ради точности."
+            else:
+                wait_reason = "Недостаточная уверенность сигнала для выбранного режима. Попробуй другую пару."
+
+        if direction == "WAIT":
+            signal_strength = "WAIT"
+        elif confidence >= 0.61 and abs(tech["score"]) >= 2:
+            signal_strength = "STRONG"
+        else:
+            signal_strength = "MEDIUM"
+
+        bias_hint = "CALL" if prob_up >= 0.5 else "PUT"
         exp_minutes = TIMEFRAMES[timeframe]["minutes"] * horizon
 
         return {
@@ -418,11 +460,16 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
             "price": round(float(live_row["close"]), decimals),
             "candle_time": int(live_row["time"]),
             "direction": direction,
+            "signal_strength": signal_strength,
+            "bias_hint": bias_hint,
             "confidence": round(confidence * 100, 1),
             "ml_prob_up": round(prob_up * 100, 1),
             "ml_ready": ml_ready,
             "tech_score": tech["score"],
             "tech_max": tech["max_score"],
+            "trend_htf": trend_htf,
+            "support": support,
+            "resistance": resistance,
             "indicators": tech["reasons"],
             "metrics_snapshot": {
                 "rsi_14": tech["rsi_14"],
@@ -433,6 +480,7 @@ async def generate_signal(pair: str, timeframe: str = "1m", horizon: int = 3, mo
                 "ema21": round(float(latest_closed["ema21"]), decimals),
             },
             "warning": warning,
+            "wait_reason": wait_reason,
             "model_winrate": meta.get("metrics", {}).get("winrate") if meta else None,
             "generated_at": int(time.time()),
         }

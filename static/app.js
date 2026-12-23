@@ -4,22 +4,57 @@ if (tg) {
   tg.ready();
   tg.expand();
   try {
-    tg.setHeaderColor("#0a0e17");
-    tg.setBackgroundColor("#0a0e17");
+    tg.setHeaderColor("#060913");
+    tg.setBackgroundColor("#060913");
   } catch (_) {}
 }
 
 const USER_ID = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id) : "web";
 
+// Rich visual metadata for each asset (icon, gradient, human label)
+const ASSET_META = {
+  "BTC/USD": { icon: "₿", bg: "linear-gradient(135deg,#f59e0b,#ea580c)", label: "Bitcoin" },
+  "ETH/USD": { icon: "Ξ", bg: "linear-gradient(135deg,#6366f1,#4f46e5)", label: "Ethereum" },
+  "SOL/USD": { icon: "◎", bg: "linear-gradient(135deg,#14b8a6,#8b5cf6)", label: "Solana" },
+  "XRP/USD": { icon: "✕", bg: "linear-gradient(135deg,#334155,#0f172a)", label: "Ripple" },
+  "BNB/USD": { icon: "◈", bg: "linear-gradient(135deg,#eab308,#ca8a04)", label: "BNB" },
+  "LTC/USD": { icon: "Ł", bg: "linear-gradient(135deg,#64748b,#475569)", label: "Litecoin" },
+  "DOGE/USD": { icon: "Ð", bg: "linear-gradient(135deg,#facc15,#d97706)", label: "Dogecoin" },
+  "ADA/USD": { icon: "₳", bg: "linear-gradient(135deg,#2563eb,#1d4ed8)", label: "Cardano" },
+  "AVAX/USD": { icon: "▲", bg: "linear-gradient(135deg,#ef4444,#b91c1c)", label: "Avalanche" },
+  "LINK/USD": { icon: "⬡", bg: "linear-gradient(135deg,#3b82f6,#1e40af)", label: "Chainlink" },
+  "DOT/USD": { icon: "●", bg: "linear-gradient(135deg,#ec4899,#be185d)", label: "Polkadot" },
+  "EUR/USD": { icon: "€", bg: "linear-gradient(135deg,#2563eb,#0284c7)", label: "Euro / US Dollar" },
+  "GBP/USD": { icon: "£", bg: "linear-gradient(135deg,#7c3aed,#4338ca)", label: "British Pound / USD" },
+  "USD/JPY": { icon: "¥", bg: "linear-gradient(135deg,#e11d48,#9f1239)", label: "US Dollar / Yen" },
+  "AUD/USD": { icon: "A$", bg: "linear-gradient(135deg,#0d9488,#0f766e)", label: "Australian Dollar / USD" },
+  "USD/CAD": { icon: "C$", bg: "linear-gradient(135deg,#dc2626,#991b1b)", label: "US Dollar / CAD" },
+  "EUR/JPY": { icon: "€¥", bg: "linear-gradient(135deg,#0ea5e9,#6366f1)", label: "Euro / Japanese Yen" },
+};
+
+function getAssetMeta(pair) {
+  return (
+    ASSET_META[pair] || {
+      icon: pair.slice(0, 2),
+      bg: "linear-gradient(135deg,#3b82f6,#06b6d4)",
+      label: pair,
+    }
+  );
+}
+
 const state = {
   pairs: [],
-  market: "crypto",
+  modalMarket: "crypto",
+  scannerMarket: "all",
   pair: "BTC/USD",
   tf: "1m",
   horizon: 3,
   mode: "balanced",
   stake: 10,
   lastSignal: null,
+  signalCountdown: 0,
+  countdownTimer: null,
+  isAnalyzing: false,
   chart: null,
   candleSeries: null,
   ema9Series: null,
@@ -29,6 +64,12 @@ const state = {
 function haptic(type = "light") {
   try {
     tg?.HapticFeedback?.impactOccurred(type);
+  } catch (_) {}
+}
+
+function hapticNotify(type = "success") {
+  try {
+    tg?.HapticFeedback?.notificationOccurred(type);
   } catch (_) {}
 }
 
@@ -44,10 +85,10 @@ function initChart() {
   const container = document.getElementById("chart-container");
   state.chart = LightweightCharts.createChart(container, {
     width: container.clientWidth,
-    height: 220,
+    height: 210,
     layout: {
-      background: { color: "#0c1220" },
-      textColor: "#8b9bb4",
+      background: { color: "#090f1d" },
+      textColor: "#8a99b8",
     },
     grid: {
       vertLines: { color: "rgba(255,255,255,0.04)" },
@@ -89,39 +130,147 @@ function initChart() {
   });
 }
 
-function renderPairs() {
-  const strip = document.getElementById("pair-strip");
-  const filtered = state.pairs.filter((p) => p.market === state.market);
-  if (!filtered.some((p) => p.name === state.pair) && filtered.length) {
-    state.pair = filtered[0].name;
+function updateAssetTriggerUI() {
+  const pairObj = state.pairs.find((p) => p.name === state.pair);
+  const market = pairObj ? pairObj.market : "crypto";
+  const meta = getAssetMeta(state.pair);
+
+  const iconEl = document.getElementById("active-asset-icon");
+  iconEl.textContent = meta.icon;
+  iconEl.style.background = meta.bg;
+
+  document.getElementById("active-pair-name").textContent = state.pair;
+  const tagEl = document.getElementById("active-market-tag");
+  tagEl.textContent = market === "crypto" ? "Крипта 24/7" : "Forex";
+  tagEl.className = `market-tag ${market}`;
+
+  document.getElementById("active-pair-sub").textContent = `${meta.label} · Нажми, чтобы сменить`;
+  document.getElementById("chart-pair").textContent = state.pair;
+  document.getElementById("bt-pair-lbl").textContent = state.pair;
+  document.getElementById("standby-pair").textContent = state.pair;
+  document.getElementById("loading-pair").textContent = state.pair;
+}
+
+function updateTfHint() {
+  const trained =
+    (state.tf === "1m" && state.horizon === 3) ||
+    (state.tf === "3m" && state.horizon === 3) ||
+    (state.tf === "5m" && state.horizon === 3);
+  document.getElementById("tf-hint").textContent = trained
+    ? `Таймфрейм ${state.tf} · ML обучена ✓`
+    : `Таймфрейм ${state.tf} · Теханализ`;
+}
+
+function showStandby() {
+  clearInterval(state.countdownTimer);
+  document.getElementById("signal-standby").classList.remove("hidden");
+  document.getElementById("signal-loading").classList.add("hidden");
+  document.getElementById("signal-result").classList.add("hidden");
+  const card = document.getElementById("signal-card");
+  card.className = "card glass signal-card";
+  document.getElementById("ambient-glow").className = "ambient-glow";
+}
+
+function renderModalList() {
+  const listEl = document.getElementById("asset-list");
+  const q = document.getElementById("asset-search").value.trim().toLowerCase();
+
+  const filtered = state.pairs.filter((p) => {
+    if (state.modalMarket !== "all" && p.market !== state.modalMarket) return false;
+    if (!q) return true;
+    const meta = getAssetMeta(p.name);
+    return p.name.toLowerCase().includes(q) || meta.label.toLowerCase().includes(q);
+  });
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="empty-state">Ничего не найдено по запросу «${q}»</div>`;
+    return;
   }
-  strip.innerHTML = filtered
-    .map(
-      (p) =>
-        `<button class="pair-btn ${p.name === state.pair ? "active" : ""}" data-pair="${p.name}">${p.name}</button>`
-    )
+
+  listEl.innerHTML = filtered
+    .map((p) => {
+      const meta = getAssetMeta(p.name);
+      const isAct = p.name === state.pair;
+      const mLabel = p.market === "crypto" ? "Крипта 24/7" : "Forex (Пн–Пт)";
+      return `
+        <button class="asset-option ${isAct ? "active" : ""}" data-pair="${p.name}" type="button">
+          <div class="asset-opt-left">
+            <div class="asset-opt-icon" style="background:${meta.bg}">${meta.icon}</div>
+            <div>
+              <div class="asset-opt-name">${p.name}</div>
+              <div class="asset-opt-desc">${meta.label} · ${mLabel}</div>
+            </div>
+          </div>
+          ${isAct ? '<span class="asset-opt-check">✓</span>' : ""}
+        </button>`;
+    })
     .join("");
 
-  strip.querySelectorAll(".pair-btn").forEach((btn) => {
+  listEl.querySelectorAll(".asset-option").forEach((btn) => {
     btn.addEventListener("click", () => {
-      haptic("light");
+      haptic("medium");
       state.pair = btn.dataset.pair;
-      renderPairs();
-      document.getElementById("bt-pair-lbl").textContent = state.pair;
-      loadActivePair();
+      closeAssetModal();
+      updateAssetTriggerUI();
+      showStandby();
+      loadChartOnly();
     });
   });
 }
 
-async function loadActivePair() {
-  document.getElementById("chart-pair").textContent = state.pair;
-  document.getElementById("bt-pair-lbl").textContent = state.pair;
+function openAssetModal() {
+  haptic("light");
+  const modal = document.getElementById("asset-modal");
+  document.getElementById("asset-search").value = "";
+  renderModalList();
+  modal.classList.remove("hidden");
+}
+
+function closeAssetModal() {
+  document.getElementById("asset-modal").classList.add("hidden");
+}
+
+async function loadChartOnly() {
+  try {
+    const res = await fetch(`/api/candles?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&limit=100`);
+    if (!res.ok) return;
+    const cData = await res.json();
+    document.getElementById("data-source").textContent = `Источник: ${cData.source}`;
+    if (cData.candles && cData.candles.length) {
+      const last = cData.candles[cData.candles.length - 1];
+      document.getElementById("chart-price").textContent = last.close;
+      document.getElementById("active-pair-price").textContent = last.close;
+    }
+    state.candleSeries.setData(cData.candles);
+    state.ema9Series.setData(cData.ema9);
+    state.ema21Series.setData(cData.ema21);
+    state.chart.timeScale().fitContent();
+  } catch (_) {}
+}
+
+async function requestFreshSignal() {
+  if (state.isAnalyzing) return;
+  state.isAnalyzing = true;
+  haptic("medium");
+
+  const btn = document.getElementById("btn-get-signal");
+  btn.disabled = true;
+
+  document.getElementById("signal-standby").classList.add("hidden");
+  document.getElementById("signal-result").classList.add("hidden");
+  document.getElementById("signal-loading").classList.remove("hidden");
+  document.getElementById("loading-pair").textContent = state.pair;
+
   try {
     const [candlesRes, sigRes] = await Promise.all([
       fetch(`/api/candles?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&limit=100`),
-      fetch(`/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=${state.mode}`),
+      fetch(
+        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=${state.mode}&fresh=true`
+      ),
     ]);
-    if (!candlesRes.ok || !sigRes.ok) throw new Error("Ошибка загрузки котировок");
+    if (!candlesRes.ok || !sigRes.ok) {
+      throw new Error("Не удалось получить свежие котировки");
+    }
 
     const cData = await candlesRes.json();
     const sData = await sigRes.json();
@@ -129,6 +278,7 @@ async function loadActivePair() {
 
     document.getElementById("data-source").textContent = `Источник: ${cData.source}`;
     document.getElementById("chart-price").textContent = sData.price;
+    document.getElementById("active-pair-price").textContent = sData.price;
 
     state.candleSeries.setData(cData.candles);
     state.ema9Series.setData(cData.ema9);
@@ -136,42 +286,118 @@ async function loadActivePair() {
     state.chart.timeScale().fitContent();
 
     renderSignal(sData);
+    hapticNotify(sData.direction === "WAIT" ? "warning" : "success");
   } catch (err) {
-    showToast(err.message || "Не удалось загрузить данные");
+    showStandby();
+    showToast(err.message || "Ошибка анализа");
+    hapticNotify("error");
+  } finally {
+    state.isAnalyzing = false;
+    btn.disabled = false;
   }
 }
 
+function startSignalCountdown(seconds = 60) {
+  clearInterval(state.countdownTimer);
+  state.signalCountdown = seconds;
+  const el = document.getElementById("sig-timer");
+  const update = () => {
+    if (state.signalCountdown <= 0) {
+      el.textContent = "↻ Обнови";
+      clearInterval(state.countdownTimer);
+      return;
+    }
+    const m = Math.floor(state.signalCountdown / 60);
+    const s = String(state.signalCountdown % 60).padStart(2, "0");
+    el.textContent = `⏱ ${m}:${s}`;
+    state.signalCountdown -= 1;
+  };
+  update();
+  state.countdownTimer = setInterval(update, 1000);
+}
+
 function renderSignal(s) {
+  document.getElementById("signal-standby").classList.add("hidden");
+  document.getElementById("signal-loading").classList.add("hidden");
+  document.getElementById("signal-result").classList.remove("hidden");
+
+  const card = document.getElementById("signal-card");
+  card.className = `card glass signal-card state-${s.direction}`;
+  document.getElementById("ambient-glow").className = `ambient-glow glow-${s.direction}`;
+
   const dirEl = document.getElementById("sig-direction");
-  const barEl = document.getElementById("sig-bar");
+  const strEl = document.getElementById("sig-strength");
+  const arcEl = document.getElementById("sig-gauge-arc");
 
   dirEl.className = `signal-dir ${s.direction}`;
+  strEl.className = `strength-pill ${s.direction}`;
+
   if (s.direction === "CALL") {
-    dirEl.textContent = "🟢 CALL (ВВЕРХ)";
-    barEl.style.background = "var(--call)";
+    dirEl.textContent = "▲ ВВЕРХ (CALL)";
+    strEl.textContent = s.signal_strength === "STRONG" ? "СИЛЬНЫЙ СИГНАЛ" : "СИГНАЛ CALL";
+    arcEl.style.stroke = "#10b981";
   } else if (s.direction === "PUT") {
-    dirEl.textContent = "🔴 PUT (ВНИЗ)";
-    barEl.style.background = "var(--put)";
+    dirEl.textContent = "▼ ВНИЗ (PUT)";
+    strEl.textContent = s.signal_strength === "STRONG" ? "СИЛЬНЫЙ СИГНАЛ" : "СИГНАЛ PUT";
+    arcEl.style.stroke = "#f43f5e";
   } else {
-    dirEl.textContent = "⏳ ОЖИДАНИЕ";
-    barEl.style.background = "var(--wait)";
+    dirEl.textContent = "⏸ ОЖИДАНИЕ";
+    strEl.textContent = "ЛУЧШЕ ПОДОЖДАТЬ";
+    arcEl.style.stroke = "#f59e0b";
   }
 
-  document.getElementById("sig-confidence").textContent = `${s.confidence}%`;
-  barEl.style.width = `${Math.min(100, Math.max(8, s.confidence))}%`;
-  document.getElementById("sig-entry").textContent = s.price;
-  document.getElementById("sig-exp").textContent = `${s.expiration_minutes} мин`;
-  document.getElementById("sig-ml").textContent = s.ml_ready ? `${s.ml_prob_up}%` : "не обучена";
-  document.getElementById("sig-tech").textContent = `${s.tech_score > 0 ? "+" : ""}${s.tech_score} / ${s.tech_max}`;
+  document.getElementById("sig-pair-line").textContent = `${s.pair} · Экспирация ${s.expiration_minutes} мин`;
 
+  // Circular gauge (circumference = 2 * pi * 33 ≈ 207.3)
+  const conf = Math.min(100, Math.max(0, Number(s.confidence) || 0));
+  document.getElementById("sig-confidence").textContent = `${conf.toFixed(1)}%`;
+  const offset = 207.3 - (207.3 * conf) / 100;
+  requestAnimationFrame(() => {
+    arcEl.style.strokeDashoffset = offset.toFixed(1);
+  });
+
+  startSignalCountdown(60);
+
+  // Wait explanation box
+  const waitBox = document.getElementById("sig-wait-box");
+  if (s.direction === "WAIT" && s.wait_reason) {
+    document.getElementById("sig-wait-reason").textContent = s.wait_reason;
+    waitBox.classList.remove("hidden");
+  } else {
+    waitBox.classList.add("hidden");
+  }
+
+  // Warning
   const warnEl = document.getElementById("sig-warning");
-  if (s.warning) {
+  if (s.warning && s.direction !== "WAIT") {
     warnEl.textContent = `⚠️ ${s.warning}`;
     warnEl.classList.remove("hidden");
   } else {
     warnEl.classList.add("hidden");
   }
 
+  // Telemetry
+  document.getElementById("sig-entry").textContent = s.price;
+  document.getElementById("sig-exp").textContent = `${s.expiration_minutes} мин`;
+  document.getElementById("sig-ml").textContent = s.ml_ready ? `${s.ml_prob_up}%` : "—";
+
+  const trendEl = document.getElementById("sig-trend");
+  if (s.trend_htf === "UP") {
+    trendEl.textContent = "↗ Рост";
+    trendEl.style.color = "var(--call-bright)";
+  } else if (s.trend_htf === "DOWN") {
+    trendEl.textContent = "↘ Падение";
+    trendEl.style.color = "var(--put-bright)";
+  } else {
+    trendEl.textContent = "→ Флэт";
+    trendEl.style.color = "var(--wait)";
+  }
+
+  document.getElementById("sig-support").textContent = s.support ?? "—";
+  document.getElementById("sig-resistance").textContent = s.resistance ?? "—";
+  document.getElementById("sig-tech").textContent = `${s.tech_score > 0 ? "+" : ""}${s.tech_score} / ${s.tech_max}`;
+
+  // Indicators
   const indList = document.getElementById("ind-list");
   indList.innerHTML = s.indicators
     .map(
@@ -181,10 +407,35 @@ function renderSignal(s) {
           <div class="ind-name">${ind.name}</div>
           <div class="ind-detail">${ind.detail}</div>
         </div>
-        <span class="badge ${ind.bias}">${ind.bias}</span>
+        <span class="badge ${ind.bias}">${ind.bias === "CALL" ? "ВВЕРХ" : ind.bias === "PUT" ? "ВНИЗ" : "НЕЙТР."}</span>
       </div>`
     )
     .join("");
+}
+
+async function findBestSignal() {
+  haptic("medium");
+  showToast("Сканирую пары, ищу самый точный сигнал...");
+  try {
+    const res = await fetch(`/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=all&mode=${state.mode}`);
+    if (!res.ok) throw new Error("Ошибка сканера");
+    const data = await res.json();
+    const best = data.results.find((r) => r.direction !== "WAIT") || data.results[0];
+    if (!best) {
+      showToast("Нет доступных пар");
+      return;
+    }
+    state.pair = best.pair;
+    updateAssetTriggerUI();
+    await requestFreshSignal();
+    showToast(
+      best.direction !== "WAIT"
+        ? `Найдено: ${best.pair} → ${best.direction} (${best.confidence}%)`
+        : `Сейчас активных сигналов нет (лучшая: ${best.pair})`
+    );
+  } catch (err) {
+    showToast(err.message || "Не удалось просканировать рынок");
+  }
 }
 
 async function openDemoTrade(direction) {
@@ -207,6 +458,7 @@ async function openDemoTrade(direction) {
     });
     if (!res.ok) throw new Error("Не удалось открыть демо-сделку");
     showToast(`Демо ${direction} по ${state.pair} ($${state.stake}) открыта!`);
+    hapticNotify("success");
     loadDemoTrades();
   } catch (err) {
     showToast(err.message);
@@ -215,44 +467,47 @@ async function openDemoTrade(direction) {
 
 async function runScanner() {
   const list = document.getElementById("scanner-list");
-  list.innerHTML = `<div class="empty-state">Сканирую пары (${state.tf})...</div>`;
+  list.innerHTML = `<div class="empty-state">Сканирую рынок (${state.tf})...</div>`;
   try {
-    const res = await fetch(`/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=all&mode=${state.mode}`);
+    const res = await fetch(
+      `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${state.scannerMarket}&mode=${state.mode}`
+    );
     const data = await res.json();
     if (!data.results.length) {
       list.innerHTML = `<div class="empty-state">Нет доступных пар</div>`;
       return;
     }
     list.innerHTML = data.results
-      .map(
-        (r) => `
-        <div class="scan-row" data-pair="${r.pair}" data-market="${r.market}">
-          <div>
-            <strong>${r.pair}</strong>
-            <div class="trade-meta">Цена: ${r.price} · ML: ${r.ml_prob_up}% · Тех: ${r.tech_score}/${r.tech_max}</div>
+      .map((r) => {
+        const meta = getAssetMeta(r.pair);
+        const dirText = r.direction === "CALL" ? "▲ CALL" : r.direction === "PUT" ? "▼ PUT" : "⏸ WAIT";
+        return `
+        <div class="scan-row" data-pair="${r.pair}">
+          <div class="scan-left">
+            <div class="scan-ico" style="background:${meta.bg}">${meta.icon}</div>
+            <div>
+              <strong>${r.pair}</strong>
+              <div class="trade-meta">Цена: ${r.price} · ML: ${r.ml_prob_up}% · Тех: ${r.tech_score > 0 ? "+" : ""}${r.tech_score}/${r.tech_max}</div>
+            </div>
           </div>
           <div style="text-align:right">
-            <span class="badge ${r.direction}">${r.direction}</span>
+            <span class="badge ${r.direction}">${dirText}</span>
             <div class="trade-meta">${r.confidence}%</div>
           </div>
-        </div>`
-      )
+        </div>`;
+      })
       .join("");
 
     list.querySelectorAll(".scan-row").forEach((row) => {
       row.addEventListener("click", () => {
         haptic("light");
-        state.market = row.dataset.market;
         state.pair = row.dataset.pair;
-        document.querySelectorAll("#market-filter .seg-btn").forEach((b) => {
-          b.classList.toggle("active", b.dataset.market === state.market);
-        });
-        renderPairs();
+        updateAssetTriggerUI();
         switchTab("signal");
-        loadActivePair();
+        requestFreshSignal();
       });
     });
-  } catch (err) {
+  } catch (_) {
     list.innerHTML = `<div class="empty-state">Ошибка сканирования</div>`;
   }
 }
@@ -279,10 +534,18 @@ function drawEquityCurve(points) {
   const baseLineY = H - 10 - ((1000 - minV) / range) * (H - 20);
   const lastVal = vals[vals.length - 1];
   const color = lastVal >= 1000 ? "#10b981" : "#f43f5e";
+  const areaCoords = `0,${H} ${coords.join(" ")} ${W},${H}`;
 
   svg.innerHTML = `
-    <line x1="0" y1="${baseLineY.toFixed(1)}" x2="${W}" y2="${baseLineY.toFixed(1)}" stroke="rgba(255,255,255,0.18)" stroke-dasharray="4 4" />
-    <polyline fill="none" stroke="${color}" stroke-width="2.5" points="${coords.join(" ")}" />
+    <defs>
+      <linearGradient id="eqGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="${color}" stop-opacity="0.32" />
+        <stop offset="100%" stop-color="${color}" stop-opacity="0" />
+      </linearGradient>
+    </defs>
+    <line x1="0" y1="${baseLineY.toFixed(1)}" x2="${W}" y2="${baseLineY.toFixed(1)}" stroke="rgba(255,255,255,0.16)" stroke-dasharray="4 4" />
+    <polygon fill="url(#eqGrad)" points="${areaCoords}" />
+    <polyline fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" points="${coords.join(" ")}" />
   `;
 }
 
@@ -294,7 +557,7 @@ async function runBacktest() {
     if (!res.ok) throw new Error("Ошибка бэктеста");
     const data = await res.json();
     const m = data.metrics;
-    st.textContent = `Готово (${data.source}, проверено ${m.test_samples} свечей, экспирация ${data.expiration_minutes} мин)`;
+    st.textContent = `Готово (${data.source}, ${m.test_samples} свечей, экспирация ${data.expiration_minutes} мин)`;
     document.getElementById("bt-winrate").textContent = `${m.winrate}%`;
     document.getElementById("bt-counts").textContent = `${m.filtered_trades} (${m.wins}✅ / ${m.losses}❌)`;
     document.getElementById("bt-pnl").textContent = `${m.net_profit_demo >= 0 ? "+" : ""}$${m.net_profit_demo}`;
@@ -306,7 +569,7 @@ async function runBacktest() {
 
 async function trainModelNow() {
   const st = document.getElementById("bt-status");
-  st.textContent = `Обучаю ансамбль ML на свежих свечах (${state.tf})... это займёт 5–15 сек.`;
+  st.textContent = `Обучаю ансамбль ML на свежих свечах (${state.tf})... 5–15 сек.`;
   try {
     const res = await fetch("/api/train", {
       method: "POST",
@@ -316,13 +579,12 @@ async function trainModelNow() {
     if (!res.ok) throw new Error("Ошибка обучения модели");
     const data = await res.json();
     const m = data.meta.metrics;
-    st.textContent = `Модель обучена на ${data.meta.train_samples} свечах (${data.meta.used_pairs.length} пар). Тест-винрейт: ${m.winrate}%`;
+    st.textContent = `Обучена на ${data.meta.train_samples} свечах (${data.meta.used_pairs.length} пар). Винрейт: ${m.winrate}%`;
     document.getElementById("bt-winrate").textContent = `${m.winrate}%`;
     document.getElementById("bt-counts").textContent = `${m.filtered_trades} (${m.wins}✅ / ${m.losses}❌)`;
     document.getElementById("bt-pnl").textContent = `${m.net_profit_demo >= 0 ? "+" : ""}$${m.net_profit_demo}`;
     drawEquityCurve(m.equity_curve);
     showToast("ML-модель успешно обучена!");
-    loadActivePair();
   } catch (err) {
     st.textContent = err.message;
   }
@@ -334,8 +596,8 @@ async function loadDemoTrades() {
     const data = await res.json();
     document.getElementById("demo-balance").textContent = `$${data.balance.toFixed(2)}`;
     const pnlEl = document.getElementById("demo-pnl");
-    pnlEl.textContent = `${data.total_pnl >= 0 ? "+" : ""}$${data.total_pnl.toFixed(2)}`;
-    pnlEl.style.color = data.total_pnl >= 0 ? "var(--call)" : "var(--put)";
+    pnlEl.textContent = `${data.total_pnl >= 0 ? "+" : ""}$${data.total_pnl.toFixed(2)} за всё время`;
+    pnlEl.style.color = data.total_pnl >= 0 ? "var(--call-bright)" : "var(--put-bright)";
     document.getElementById("demo-winrate").textContent = `${data.winrate}%`;
     document.getElementById("demo-wl").textContent = `${data.wins} / ${data.losses}`;
 
@@ -379,6 +641,7 @@ function switchTab(tab) {
 }
 
 function bindEvents() {
+  // Bottom Nav
   document.querySelectorAll(".nav-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("light");
@@ -386,76 +649,77 @@ function bindEvents() {
     });
   });
 
-  document.querySelectorAll("#market-filter .seg-btn").forEach((btn) => {
+  // Asset Picker Modal
+  document.getElementById("btn-open-picker").addEventListener("click", openAssetModal);
+  document.getElementById("btn-close-picker").addEventListener("click", closeAssetModal);
+  document.getElementById("asset-modal").addEventListener("click", (e) => {
+    if (e.target.id === "asset-modal") closeAssetModal();
+  });
+  document.getElementById("asset-search").addEventListener("input", renderModalList);
+
+  document.querySelectorAll("#modal-market-tabs .mode-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("light");
-      state.market = btn.dataset.market;
-      document.querySelectorAll("#market-filter .seg-btn").forEach((b) => b.classList.remove("active"));
+      state.modalMarket = btn.dataset.market;
+      document.querySelectorAll("#modal-market-tabs .mode-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      renderPairs();
-      loadActivePair();
+      renderModalList();
     });
   });
 
-  document.querySelectorAll("#tf-chips .chip").forEach((btn) => {
+  // Expiration Presets
+  document.querySelectorAll("#exp-presets .exp-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("light");
       state.tf = btn.dataset.tf;
-      document.querySelectorAll("#tf-chips .chip").forEach((b) => b.classList.remove("active"));
+      state.horizon = Number(btn.dataset.h);
+      document.querySelectorAll("#exp-presets .exp-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      loadActivePair();
+      updateTfHint();
+      loadChartOnly();
     });
   });
 
-  document.querySelectorAll("#horizon-chips .chip").forEach((btn) => {
+  // Mode Filter
+  document.querySelectorAll("#mode-chips .mode-btn").forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("light");
-      state.horizon = Number(btn.dataset.h);
-      document.querySelectorAll("#horizon-chips .chip").forEach((b) => b.classList.remove("active"));
+      state.mode = btn.dataset.mode;
+      document.querySelectorAll("#mode-chips .mode-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      loadActivePair();
     });
   });
 
+  // Scanner Market Filter
+  document.querySelectorAll("#scanner-market-filter .mode-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      haptic("light");
+      state.scannerMarket = btn.dataset.market;
+      document.querySelectorAll("#scanner-market-filter .mode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      runScanner();
+    });
+  });
+
+  // Primary Signal CTA & Find Best
+  document.getElementById("btn-get-signal").addEventListener("click", requestFreshSignal);
+  document.getElementById("btn-find-best").addEventListener("click", findBestSignal);
+  document.getElementById("btn-wait-find-best").addEventListener("click", findBestSignal);
+
+  // Stake Chips
   document.querySelectorAll("#stake-chips .chip").forEach((btn) => {
     btn.addEventListener("click", () => {
+      haptic("light");
       state.stake = Number(btn.dataset.stake);
       document.querySelectorAll("#stake-chips .chip").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
     });
   });
 
-  document.querySelectorAll("#mode-chips .chip").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      haptic("light");
-      state.mode = btn.dataset.mode;
-      document.querySelectorAll("#mode-chips .chip").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      loadActivePair();
-    });
-  });
-
-  document.getElementById("btn-find-best").addEventListener("click", async () => {
-    haptic("medium");
-    showToast("Ищу лучший активный сигнал...");
-    try {
-      const res = await fetch(`/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${state.market}&mode=${state.mode}`);
-      const data = await res.json();
-      const best = data.results.find((r) => r.direction !== "WAIT") || data.results[0];
-      if (best) {
-        state.pair = best.pair;
-        renderPairs();
-        await loadActivePair();
-        showToast(`${best.pair}: ${best.direction} (${best.confidence}%)`);
-      }
-    } catch (_) {
-      showToast("Не удалось просканировать рынок");
-    }
-  });
-
   document.getElementById("btn-refresh").addEventListener("click", () => {
     haptic("light");
-    loadActivePair();
+    loadChartOnly();
+    showToast("График обновлён");
   });
   document.getElementById("btn-demo-call").addEventListener("click", () => openDemoTrade("CALL"));
   document.getElementById("btn-demo-put").addEventListener("click", () => openDemoTrade("PUT"));
@@ -472,19 +736,24 @@ function bindEvents() {
 async function boot() {
   initChart();
   bindEvents();
-  const res = await fetch("/api/pairs");
-  const data = await res.json();
-  state.pairs = data.pairs;
-  renderPairs();
-  await loadActivePair();
-  loadDemoTrades();
+  updateTfHint();
+  try {
+    const res = await fetch("/api/pairs");
+    const data = await res.json();
+    state.pairs = data.pairs;
+    updateAssetTriggerUI();
+    await loadChartOnly();
+    loadDemoTrades();
+  } catch (_) {
+    showToast("Не удалось подключиться к серверу");
+  }
 
-  // Auto-refresh active chart/signal every 10s & demo countdown every 5s
+  // Keep live chart price fresh every 12s without overwriting the user's signal card
   setInterval(() => {
     if (document.getElementById("tab-signal").classList.contains("active")) {
-      loadActivePair();
+      loadChartOnly();
     }
-  }, 10000);
+  }, 12000);
 
   setInterval(() => {
     if (document.getElementById("tab-demo").classList.contains("active")) {
