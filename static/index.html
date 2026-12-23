@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=8" />
+  <link rel="stylesheet" href="/static/style.css?v=9" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -113,8 +113,8 @@
 
         <div class="control-block" style="margin-top: 10px;">
           <div class="mode-segmented two" id="mode-chips">
-            <button class="mode-btn active" data-mode="always" type="button">⚡ Всегда сигнал</button>
-            <button class="mode-btn" data-mode="strict" type="button">🎯 Только сильные</button>
+            <button class="mode-btn active" data-mode="strict" type="button">🎯 Автопоиск сильного</button>
+            <button class="mode-btn" data-mode="always" type="button">⚡ Мгновенный</button>
           </div>
         </div>
 
@@ -150,11 +150,16 @@
           </p>
         </div>
 
-        <!-- Analyzing loader -->
+        <!-- Analyzing loader / Live Auto-Hunt Radar -->
         <div class="signal-loading hidden" id="signal-loading">
-          <div class="radar-spinner"></div>
-          <div class="loading-title">Анализирую <span id="loading-pair">BTC/USD</span>...</div>
-          <div class="loading-sub">Свежие свечи · ML ансамбль · EMA / RSI / MACD / Bollinger</div>
+          <div class="radar-wrap">
+            <div class="radar-ring"></div>
+            <div class="radar-spinner"></div>
+          </div>
+          <div class="loading-title" id="loading-title">Ищу сильный сигнал...</div>
+          <div class="loading-sub" id="loading-sub">Сканирую живые котировки · жду перегрев 68%+</div>
+          <div class="hunt-meta hidden" id="hunt-meta"></div>
+          <button class="btn-stop-hunt hidden" id="btn-stop-hunt" type="button">⏹ Остановить поиск</button>
         </div>
 
         <!-- Active Signal View -->
@@ -474,6 +479,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=8"></script>
+  <script src="/static/app.js?v=9"></script>
 </body>
 </html>

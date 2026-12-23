@@ -153,6 +153,7 @@ async def api_scan(
     market: str = Query("all"),
     mode: str = Query("always"),
     strategy: str = Query("ai_pro"),
+    fresh: bool = Query(False),
 ) -> dict[str, Any]:
     selected_pairs = [
         name
@@ -162,7 +163,7 @@ async def api_scan(
 
     async def _one(p: str) -> dict[str, Any] | None:
         try:
-            return await generate_signal(p, timeframe=tf, horizon=horizon, mode=mode, strategy=strategy)
+            return await generate_signal(p, timeframe=tf, horizon=horizon, mode=mode, fresh=fresh, strategy=strategy)
         except Exception:
             return None
 

@@ -276,15 +276,16 @@ async def fetch_candles(pair: str, timeframe: str = "1m", limit: int = 300, use_
     if timeframe not in TIMEFRAMES:
         raise ValueError(f"Unknown timeframe: {timeframe}")
 
+    pair_cfg = PAIRS[pair]
+    tf_cfg = TIMEFRAMES[timeframe]
+
     cache_key = (pair, timeframe, limit)
     now = time.time()
-    if use_cache and cache_key in _CACHE:
+    # Live Pocket Option WS candles update on every tick in memory — skip TTL cache for OTC
+    if use_cache and pair_cfg["market"] != "otc" and cache_key in _CACHE:
         ts, cached_df, src = _CACHE[cache_key]
         if now - ts < _CACHE_TTL_SECONDS:
             return cached_df.copy(), src
-
-    pair_cfg = PAIRS[pair]
-    tf_cfg = TIMEFRAMES[timeframe]
 
     df: pd.DataFrame | None = None
     source = ""

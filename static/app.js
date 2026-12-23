@@ -59,13 +59,16 @@ const state = {
   pair: "BTC/USD",
   tf: "1m",
   horizon: 3,
-  mode: "always",
+  mode: "strict",
   strategy: "ai_pro",
   stake: 10,
   lastSignal: null,
   signalCountdown: 0,
   countdownTimer: null,
   isAnalyzing: false,
+  huntActive: false,
+  huntTimer: null,
+  huntAttempt: 0,
   chart: null,
   candleSeries: null,
   ema9Series: null,
@@ -159,7 +162,6 @@ function updateAssetTriggerUI() {
   document.getElementById("chart-pair").textContent = state.pair;
   document.getElementById("bt-pair-lbl").textContent = state.pair;
   document.getElementById("standby-pair").textContent = state.pair;
-  document.getElementById("loading-pair").textContent = state.pair;
 }
 
 function updateTfHint() {
@@ -178,7 +180,41 @@ function updateTfHint() {
   }
 }
 
+function playSignalChime() {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const now = ctx.currentTime;
+    [587.33, 880].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.11);
+      gain.gain.setValueAtTime(0.001, now + i * 0.11);
+      gain.gain.exponentialRampToValueAtTime(0.14, now + i * 0.11 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.11 + 0.24);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.11);
+      osc.stop(now + i * 0.11 + 0.25);
+    });
+  } catch (_) {}
+}
+
+function stopHunt() {
+  state.huntActive = false;
+  clearTimeout(state.huntTimer);
+  state.huntTimer = null;
+  state.isAnalyzing = false;
+  const btn = document.getElementById("btn-get-signal");
+  if (btn) btn.disabled = false;
+  document.getElementById("hunt-meta")?.classList.add("hidden");
+  document.getElementById("btn-stop-hunt")?.classList.add("hidden");
+}
+
 function showStandby() {
+  stopHunt();
   clearInterval(state.countdownTimer);
   document.getElementById("signal-standby").classList.remove("hidden");
   document.getElementById("signal-loading").classList.add("hidden");
@@ -266,23 +302,32 @@ async function loadChartOnly() {
 }
 
 async function requestFreshSignal() {
-  if (state.isAnalyzing) return;
-  state.isAnalyzing = true;
+  if (state.isAnalyzing || state.huntActive) return;
   haptic("medium");
 
+  // In "strict" (Автопоиск сильного) mode, actively hunt until a strong CALL/PUT is found — never stop on WAIT!
+  if (state.mode === "strict") {
+    startAutoHunt();
+    return;
+  }
+
+  state.isAnalyzing = true;
   const btn = document.getElementById("btn-get-signal");
   btn.disabled = true;
 
   document.getElementById("signal-standby").classList.add("hidden");
   document.getElementById("signal-result").classList.add("hidden");
   document.getElementById("signal-loading").classList.remove("hidden");
-  document.getElementById("loading-pair").textContent = state.pair;
+  document.getElementById("loading-title").textContent = `Анализирую ${state.pair}...`;
+  document.getElementById("loading-sub").textContent = "Свежие котировки · RSI(7) · Серия свечей · Bollinger";
+  document.getElementById("hunt-meta").classList.add("hidden");
+  document.getElementById("btn-stop-hunt").classList.add("hidden");
 
   try {
     const [candlesRes, sigRes] = await Promise.all([
       fetch(`/api/candles?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&limit=100`),
       fetch(
-        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=${state.mode}&strategy=${state.strategy}&fresh=true`
+        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=always&strategy=${state.strategy}&fresh=true`
       ),
     ]);
     if (!sigRes.ok) {
@@ -311,7 +356,7 @@ async function requestFreshSignal() {
     state.chart.timeScale().fitContent();
 
     renderSignal(sData);
-    hapticNotify(sData.direction === "WAIT" ? "warning" : "success");
+    hapticNotify("success");
   } catch (err) {
     showStandby();
     showToast(err.message || "Ошибка анализа");
@@ -320,6 +365,92 @@ async function requestFreshSignal() {
     state.isAnalyzing = false;
     btn.disabled = false;
   }
+}
+
+async function startAutoHunt() {
+  stopHunt();
+  state.huntActive = true;
+  state.huntAttempt = 0;
+
+  const btn = document.getElementById("btn-get-signal");
+  btn.disabled = true;
+
+  const pairObj = state.pairs.find((p) => p.name === state.pair);
+  const activeMarket = pairObj ? pairObj.market : "crypto";
+  const marketLabel = activeMarket === "otc" ? "OTC-парам" : activeMarket === "forex" ? "Forex-парам" : "Крипто-парам";
+
+  document.getElementById("signal-standby").classList.add("hidden");
+  document.getElementById("signal-result").classList.add("hidden");
+  document.getElementById("signal-loading").classList.remove("hidden");
+  document.getElementById("loading-title").textContent = `📡 Ищу сильный сигнал...`;
+  document.getElementById("loading-sub").textContent = `Радар сканирует по всем ${marketLabel} каждые 4 сек (без «Ожидания»)`;
+  document.getElementById("hunt-meta").classList.remove("hidden");
+  document.getElementById("btn-stop-hunt").classList.remove("hidden");
+
+  const step = async () => {
+    if (!state.huntActive) return;
+    state.huntAttempt += 1;
+    const metaEl = document.getElementById("hunt-meta");
+    metaEl.textContent = `Скан #${state.huntAttempt} · проверяю ${state.pair} и все пары (${activeMarket.toUpperCase()})...`;
+
+    try {
+      // 1. Check current selected pair first
+      const curRes = await fetch(
+        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=strict&strategy=${state.strategy}&fresh=true`
+      );
+      if (curRes.ok) {
+        const curSig = await curRes.json();
+        if (curSig.direction !== "WAIT") {
+          await deliverHuntedSignal(curSig);
+          return;
+        }
+      }
+
+      if (!state.huntActive) return;
+
+      // 2. Scan all pairs in the same market for an active strong signal
+      const scanRes = await fetch(
+        `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${activeMarket}&mode=strict&strategy=${state.strategy}&fresh=true`
+      );
+      if (scanRes.ok) {
+        const scanData = await scanRes.json();
+        const found = (scanData.results || []).find((r) => r.direction !== "WAIT");
+        if (found) {
+          state.pair = found.pair;
+          updateAssetTriggerUI();
+          await deliverHuntedSignal(found);
+          return;
+        }
+        const closest = (scanData.results || [])[0];
+        if (closest) {
+          metaEl.textContent = `Скан #${state.huntAttempt} · ждём экстремум · ближе всех ${closest.pair} (${closest.confidence}%)`;
+        } else {
+          metaEl.textContent = `Скан #${state.huntAttempt} · жду сильный сигнал...`;
+        }
+      }
+    } catch (_) {
+      metaEl.textContent = `Скан #${state.huntAttempt} · повторная проверка через 4 сек...`;
+    }
+
+    if (state.huntActive) {
+      state.huntTimer = setTimeout(step, 4000);
+    }
+  };
+
+  step();
+}
+
+async function deliverHuntedSignal(sData) {
+  stopHunt();
+  state.lastSignal = sData;
+  document.getElementById("chart-price").textContent = sData.price;
+  document.getElementById("active-pair-price").textContent = sData.price;
+  document.getElementById("data-source").textContent = `Источник: ${sData.source}`;
+  renderSignal(sData);
+  loadChartOnly();
+  playSignalChime();
+  hapticNotify("success");
+  showToast(`🔥 Найден сильный сигнал: ${sData.pair} → ${sData.direction} (${sData.confidence}%)`);
 }
 
 function startSignalCountdown(seconds = 60) {
@@ -840,8 +971,13 @@ function bindEvents() {
 
   // Primary Signal CTA & Find Best
   document.getElementById("btn-get-signal").addEventListener("click", requestFreshSignal);
-  document.getElementById("btn-find-best").addEventListener("click", findBestSignal);
-  document.getElementById("btn-wait-find-best").addEventListener("click", findBestSignal);
+  document.getElementById("btn-stop-hunt").addEventListener("click", () => {
+    haptic("light");
+    showStandby();
+    showToast("Автопоиск остановлен");
+  });
+  document.getElementById("btn-find-best").addEventListener("click", startAutoHunt);
+  document.getElementById("btn-wait-find-best").addEventListener("click", startAutoHunt);
 
   // Stake Chips
   document.querySelectorAll("#stake-chips .chip").forEach((btn) => {
