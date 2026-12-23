@@ -59,7 +59,7 @@ const state = {
   pair: "BTC/USD",
   tf: "1m",
   horizon: 3,
-  mode: "balanced",
+  mode: "always",
   stake: 10,
   lastSignal: null,
   signalCountdown: 0,
@@ -162,13 +162,8 @@ function updateAssetTriggerUI() {
 }
 
 function updateTfHint() {
-  const trained =
-    (state.tf === "1m" && state.horizon === 3) ||
-    (state.tf === "3m" && state.horizon === 3) ||
-    (state.tf === "5m" && state.horizon === 3);
-  document.getElementById("tf-hint").textContent = trained
-    ? `Таймфрейм ${state.tf} · ML обучена ✓`
-    : `Таймфрейм ${state.tf} · Теханализ`;
+  const mins = state.tf === "1m" ? state.horizon : state.tf === "5m" ? 5 * state.horizon : 15 * state.horizon;
+  document.getElementById("tf-hint").textContent = `Pocket Option ${mins}м · ML активна ✓`;
 }
 
 function showStandby() {
@@ -352,11 +347,21 @@ function renderSignal(s) {
 
   if (s.direction === "CALL") {
     dirEl.textContent = "▲ ВВЕРХ (CALL)";
-    strEl.textContent = s.signal_strength === "STRONG" ? "СИЛЬНЫЙ СИГНАЛ" : "СИГНАЛ CALL";
+    strEl.textContent =
+      s.signal_strength === "STRONG"
+        ? "СИЛЬНЫЙ СИГНАЛ"
+        : s.signal_strength === "WEAK"
+        ? "УМЕРЕННЫЙ CALL"
+        : "СИГНАЛ CALL";
     arcEl.style.stroke = "#10b981";
   } else if (s.direction === "PUT") {
     dirEl.textContent = "▼ ВНИЗ (PUT)";
-    strEl.textContent = s.signal_strength === "STRONG" ? "СИЛЬНЫЙ СИГНАЛ" : "СИГНАЛ PUT";
+    strEl.textContent =
+      s.signal_strength === "STRONG"
+        ? "СИЛЬНЫЙ СИГНАЛ"
+        : s.signal_strength === "WEAK"
+        ? "УМЕРЕННЫЙ PUT"
+        : "СИГНАЛ PUT";
     arcEl.style.stroke = "#f43f5e";
   } else {
     dirEl.textContent = "⏸ ОЖИДАНИЕ";

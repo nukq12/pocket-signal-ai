@@ -136,7 +136,7 @@ async def api_signal(
     pair: str = Query("BTC/USD"),
     tf: str = Query("1m"),
     horizon: int = Query(3, ge=1, le=10),
-    mode: str = Query("balanced"),
+    mode: str = Query("always"),
     fresh: bool = Query(False),
 ) -> dict[str, Any]:
     try:
@@ -150,7 +150,7 @@ async def api_scan(
     tf: str = Query("1m"),
     horizon: int = Query(3, ge=1, le=10),
     market: str = Query("all"),
-    mode: str = Query("balanced"),
+    mode: str = Query("always"),
 ) -> dict[str, Any]:
     selected_pairs = [
         name

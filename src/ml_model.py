@@ -92,37 +92,28 @@ def _prepare_dataset(df: pd.DataFrame, horizon: int) -> tuple[pd.DataFrame, pd.S
 def _combine_signal(
     prob_up: float,
     tech_score: int,
-    mode: str = "balanced",
+    mode: str = "always",
     opt_threshold: float = 0.555,
+    extra_bias: float = 0.0,
 ) -> tuple[str, float]:
-    """Blend ML probability (0..1) and technical score (-5..+5) into (direction, confidence)."""
-    tech_prob = 0.5 + (tech_score / 5.0) * 0.14
-    blended_up = 0.72 * prob_up + 0.28 * tech_prob
+    """Blend ML probability (0..1), technical score (-5..+5), and micro-momentum into (direction, confidence)."""
+    tech_prob = 0.5 + (tech_score / 5.0) * 0.16
+    blended_up = 0.58 * prob_up + 0.30 * tech_prob + 0.12 * (0.5 + extra_bias)
+    blended_up = float(np.clip(blended_up, 0.05, 0.95))
 
-    if mode == "active":
-        th = max(0.525, opt_threshold - 0.025)
-        if blended_up >= th:
-            return "CALL", round(float(blended_up), 4)
-        if blended_up <= (1.0 - th):
-            return "PUT", round(float(1.0 - blended_up), 4)
-        return "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
-
+    # Strict mode: allows WAIT when confidence or technical agreement is weak
     if mode == "strict":
-        th = min(0.62, opt_threshold + 0.02)
+        th = min(0.62, opt_threshold + 0.015)
         if blended_up >= th and tech_score >= 1:
-            return "CALL", round(float(blended_up), 4)
+            return "CALL", round(blended_up, 4)
         if blended_up <= (1.0 - th) and tech_score <= -1:
-            return "PUT", round(float(1.0 - blended_up), 4)
+            return "PUT", round(1.0 - blended_up, 4)
         return "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
 
-    # balanced (default): require ML + technical agreement (never fire on tech_score == 0)
-    th = opt_threshold
-    if blended_up >= th and tech_score >= 1:
-        return "CALL", round(float(blended_up), 4)
-    if blended_up <= (1.0 - th) and tech_score <= -1:
-        return "PUT", round(float(1.0 - blended_up), 4)
-
-    return "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
+    # Default ("always" / "balanced" / "active"): ALWAYS return CALL or PUT
+    if blended_up >= 0.5:
+        return "CALL", round(blended_up, 4)
+    return "PUT", round(1.0 - blended_up, 4)
 
 
 def _find_optimal_threshold(valid_val: pd.DataFrame, y_val: pd.Series, probs_up: np.ndarray) -> float:
@@ -306,24 +297,32 @@ async def train_model(
 
 
 def load_model(timeframe: str = "1m", horizon: int = 3) -> tuple[VotingClassifier | None, dict[str, Any] | None]:
-    cache_key = f"{timeframe}_h{horizon}"
-    if cache_key in _MODEL_CACHE:
-        entry = _MODEL_CACHE[cache_key]
-        return entry["model"], entry["meta"]
+    # Try exact (timeframe, horizon), then fallback to (timeframe, 3), then ("1m", 3) so ML works on all expirations
+    candidates = [(timeframe, horizon)]
+    if horizon != 3:
+        candidates.append((timeframe, 3))
+    if timeframe != "1m" or horizon != 3:
+        candidates.append(("1m", 3))
 
-    mp = _model_path(timeframe, horizon)
-    metap = _meta_path(timeframe, horizon)
-    if not mp.exists():
-        return None, None
-    model = joblib.load(mp)
-    # Force single-thread inference on loaded RandomForest to avoid threadpool overhead on 1-row predictions
-    if hasattr(model, "estimators_"):
-        for est in model.estimators_:
-            if hasattr(est, "n_jobs"):
-                est.n_jobs = 1
-    meta = json.loads(metap.read_text(encoding="utf-8")) if metap.exists() else {}
-    _MODEL_CACHE[cache_key] = {"model": model, "meta": meta}
-    return model, meta
+    for tf_c, h_c in candidates:
+        cache_key = f"{tf_c}_h{h_c}"
+        if cache_key in _MODEL_CACHE:
+            entry = _MODEL_CACHE[cache_key]
+            return entry["model"], entry["meta"]
+
+        mp = _model_path(tf_c, h_c)
+        metap = _meta_path(tf_c, h_c)
+        if mp.exists():
+            model = joblib.load(mp)
+            if hasattr(model, "estimators_"):
+                for est in model.estimators_:
+                    if hasattr(est, "n_jobs"):
+                        est.n_jobs = 1
+            meta = json.loads(metap.read_text(encoding="utf-8")) if metap.exists() else {}
+            _MODEL_CACHE[cache_key] = {"model": model, "meta": meta}
+            return model, meta
+
+    return None, None
 
 
 async def backtest_pair(pair: str, timeframe: str = "1m", horizon: int = 3) -> dict[str, Any]:
@@ -362,7 +361,7 @@ async def generate_signal(
     pair: str,
     timeframe: str = "1m",
     horizon: int = 3,
-    mode: str = "balanced",
+    mode: str = "always",
     fresh: bool = False,
 ) -> dict[str, Any]:
     """Generate a live trading signal combining trained ML model + technical indicators."""
@@ -377,8 +376,6 @@ async def generate_signal(
 
     def _infer() -> dict[str, Any]:
         feat_df = compute_indicators(df)
-        # Use the last COMPLETED candle (-2) for ML & indicator features to match training distribution
-        # (iloc[-1] is an incomplete live candle with partial volume/body that causes false ML signals)
         closed_idx = -2 if len(feat_df) >= 2 else -1
         latest_closed = feat_df.iloc[closed_idx]
         live_row = feat_df.iloc[-1]
@@ -393,19 +390,33 @@ async def generate_signal(
             prob_up = float(model.predict_proba(x_latest)[0, 1])
             ml_ready = True
 
-        opt_threshold = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
-        direction, confidence = _combine_signal(prob_up, tech["score"], mode=mode, opt_threshold=opt_threshold)
-
-        # Higher-timeframe trend proxy (EMA 50 vs EMA 200)
+        # Micro-momentum, wick rejection & mean-reversion edge for always-on precision
         ema50 = float(latest_closed["ema50"])
         ema200 = float(latest_closed["ema200"])
         close_closed = float(latest_closed["close"])
         if ema50 > ema200 and close_closed >= ema50:
             trend_htf = "UP"
+            htf_bias = 0.08
         elif ema50 < ema200 and close_closed <= ema50:
             trend_htf = "DOWN"
+            htf_bias = -0.08
         else:
             trend_htf = "FLAT"
+            htf_bias = 0.0
+
+        wick_bias = float(np.clip(float(latest_closed["wick_imbalance"]) * 0.12, -0.10, 0.10))
+        rsi_val = float(latest_closed["rsi_14"])
+        mr_bias = 0.12 if rsi_val <= 28 else (-0.12 if rsi_val >= 72 else 0.0)
+        extra_bias = float(np.clip(htf_bias + wick_bias + mr_bias, -0.22, 0.22))
+
+        opt_threshold = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
+        direction, confidence = _combine_signal(
+            prob_up,
+            tech["score"],
+            mode=mode,
+            opt_threshold=opt_threshold,
+            extra_bias=extra_bias,
+        )
 
         # Support / resistance over last 30 candles
         recent_30 = feat_df.tail(30)
@@ -418,34 +429,32 @@ async def generate_signal(
         candle_age = int(time.time()) - int(live_row["time"])
         max_allowed_age = TIMEFRAMES[timeframe]["minutes"] * 60 * 3 + 180
         if candle_age > max_allowed_age:
-            warning = "Котировки по этой паре сейчас устарели или рынок закрыт."
-            wait_reason = "Рынок сейчас закрыт (для Forex торговля Пн–Пт). Выбери криптовалюту 24/7."
-            direction = "WAIT"
+            warning = "Котировки по этой паре сейчас устарели (рынок Forex закрыт в выходные)."
+            if mode == "strict":
+                wait_reason = "Рынок сейчас закрыт. Выбери OTC или Крипту 24/7."
+                direction = "WAIT"
         elif tech["atr_pct"] < 0.004:
-            warning = "Низкая волатильность / флэт — высокий риск случайного закрытия."
-            if mode != "active" and direction != "WAIT" and confidence < 0.62:
+            warning = "Низкая волатильность (флэт) — соблюдай риск-менеджмент."
+            if mode == "strict" and direction != "WAIT" and confidence < 0.62:
                 direction = "WAIT"
                 wait_reason = "Слишком слабая волатильность (флэт) — лучше дождаться импульса."
         elif float(latest_closed["spike_ratio"]) > 3.5:
-            warning = "Аномальный импульсный выброс свечи — высокий риск ложного сигнала."
-            if mode != "active":
+            warning = "Резкий импульс на последней свече — возможен откат."
+            if mode == "strict":
                 direction = "WAIT"
                 wait_reason = "Резкий импульсный выброс на последней свече — опасно заходить на откате."
 
         if direction == "WAIT" and not wait_reason:
-            if tech["score"] == 0:
-                wait_reason = "Индикаторы в нейтральной зоне — нет чёткого перевеса покупателей или продавцов."
-            elif (prob_up > 0.52 and tech["score"] < 0) or (prob_up < 0.48 and tech["score"] > 0):
-                wait_reason = "ML-модель и теханализ расходятся — вход пропущен ради точности."
-            else:
-                wait_reason = "Недостаточная уверенность сигнала для выбранного режима. Попробуй другую пару."
+            wait_reason = "В строгом режиме сигнал отфильтрован. Переключи на «Всегда сигнал», чтобы получать вход всегда."
 
         if direction == "WAIT":
             signal_strength = "WAIT"
-        elif confidence >= 0.61 and abs(tech["score"]) >= 2:
+        elif confidence >= 0.59 and abs(tech["score"]) >= 2:
             signal_strength = "STRONG"
-        else:
+        elif confidence >= 0.535:
             signal_strength = "MEDIUM"
+        else:
+            signal_strength = "WEAK"
 
         bias_hint = "CALL" if prob_up >= 0.5 else "PUT"
         exp_minutes = TIMEFRAMES[timeframe]["minutes"] * horizon

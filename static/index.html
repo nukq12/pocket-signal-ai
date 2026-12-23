@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=5" />
+  <link rel="stylesheet" href="/static/style.css?v=6" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -69,26 +69,26 @@
       <section class="card glass compact">
         <div class="control-block">
           <div class="control-head">
-            <span class="control-label">Экспирация</span>
-            <span class="control-hint" id="tf-hint">Таймфрейм 1m · ML обучена</span>
+            <span class="control-label">Экспирация (как в Pocket Option)</span>
+            <span class="control-hint" id="tf-hint">ML + теханализ активны ✓</span>
           </div>
-          <div class="exp-grid" id="exp-presets">
+          <div class="exp-grid six" id="exp-presets">
             <button class="exp-btn" data-tf="1m" data-h="1" type="button">1 мин</button>
+            <button class="exp-btn" data-tf="1m" data-h="2" type="button">2 мин</button>
             <button class="exp-btn active" data-tf="1m" data-h="3" type="button">3 мин</button>
-            <button class="exp-btn" data-tf="5m" data-h="1" type="button">5 мин</button>
-            <button class="exp-btn" data-tf="3m" data-h="3" type="button">9 мин</button>
+            <button class="exp-btn" data-tf="1m" data-h="5" type="button">5 мин</button>
             <button class="exp-btn" data-tf="5m" data-h="3" type="button">15 мин</button>
+            <button class="exp-btn" data-tf="15m" data-h="2" type="button">30 мин</button>
           </div>
         </div>
 
         <div class="control-block" style="margin-top: 12px;">
           <div class="control-head">
-            <span class="control-label">Точность фильтра</span>
+            <span class="control-label">Режим стратегии</span>
           </div>
-          <div class="mode-segmented" id="mode-chips">
-            <button class="mode-btn" data-mode="strict" type="button">🎯 Строгий</button>
-            <button class="mode-btn active" data-mode="balanced" type="button">⚖️ Баланс</button>
-            <button class="mode-btn" data-mode="active" type="button">⚡ Активный</button>
+          <div class="mode-segmented two" id="mode-chips">
+            <button class="mode-btn active" data-mode="always" type="button">⚡ Всегда сигнал</button>
+            <button class="mode-btn" data-mode="strict" type="button">🎯 Только сильные</button>
           </div>
         </div>
 
@@ -448,6 +448,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=6"></script>
 </body>
 </html>

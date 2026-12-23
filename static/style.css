@@ -362,6 +362,10 @@ body {
   gap: 6px;
 }
 
+.exp-grid.six {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 .exp-btn {
   background: rgba(6, 9, 19, 0.65);
   color: var(--muted);
@@ -393,6 +397,10 @@ body {
 
 .mode-segmented.four {
   grid-template-columns: repeat(4, 1fr);
+}
+
+.mode-segmented.two {
+  grid-template-columns: repeat(2, 1fr);
 }
 
 .mode-btn {
