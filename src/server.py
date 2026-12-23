@@ -172,8 +172,8 @@ async def api_scan(
             or (market == "otc" and a.get("is_otc"))
             or (market == "forex" and a["market"] == "currency")
         ]
-        # Scan top 14 highest-payout currently OPEN Pocket Option assets for speed & accuracy
-        selected_pairs = [a["name"] for a in filtered[:14]]
+        # Scan top 20 highest-payout currently OPEN Pocket Option assets for fast Sniper hits
+        selected_pairs = [a["name"] for a in filtered[:20]]
     else:
         selected_pairs = [
             name

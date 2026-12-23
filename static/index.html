@@ -3,285 +3,131 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Pocket Signal AI — Telegram Mini App</title>
+  <title>Pocket Signal — Minimal</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=11" />
+  <link rel="stylesheet" href="/static/style.css?v=12" />
 </head>
 <body>
-  <div class="ambient-glow" id="ambient-glow"></div>
-
   <div class="app-shell">
-    <!-- Top Header -->
+    <!-- Minimal Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-logo">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-            <path d="M4 17L9 11L13 14.5L20 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            <path d="M15 6H20V11" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <div>
-          <div class="brand-title">Pocket Signal <span class="accent-grad">AI</span></div>
-          <div class="brand-sub" id="data-source">Подключение к рынку...</div>
-        </div>
+        <span class="brand-dot" id="brand-dot"></span>
+        <span class="brand-title">Pocket Signal</span>
       </div>
-      <div class="topbar-right">
-        <button class="po-pill" id="btn-open-ssid" type="button">
-          <span class="po-dot" id="po-dot"></span>
-          <span id="po-pill-text">PO SSID</span>
-        </button>
-        <div class="live-pill">
-          <span class="pulse"></span> LIVE
-        </div>
-      </div>
+      <button class="po-pill" id="btn-open-ssid" type="button">
+        <span class="po-dot"></span>
+        <span id="po-pill-text">PO SSID</span>
+      </button>
     </header>
 
     <!-- TAB 1: SIGNAL -->
     <main id="tab-signal" class="tab-view active">
-      <!-- Prominent Asset Picker Button -->
-      <button class="asset-trigger" id="btn-open-picker" type="button">
-        <div class="asset-trigger-left">
-          <div class="asset-icon" id="active-asset-icon">₿</div>
-          <div class="asset-info">
-            <div class="asset-name-row">
-              <span class="asset-name" id="active-pair-name">BTC/USD</span>
-              <span class="market-tag" id="active-market-tag">Крипта 24/7</span>
-            </div>
-            <div class="asset-sub" id="active-pair-sub">Bitcoin · Нажми, чтобы сменить пару</div>
+      <!-- Unified Minimal Control Card -->
+      <section class="card">
+        <!-- Asset Selector Row -->
+        <button class="asset-row" id="btn-open-picker" type="button">
+          <div class="asset-left">
+            <span class="asset-name" id="active-pair-name">EUR/USD OTC</span>
+            <span class="payout-tag" id="active-payout-tag">92%</span>
           </div>
-        </div>
-        <div class="asset-trigger-right">
-          <div class="asset-live-price" id="active-pair-price">—</div>
-          <div class="asset-select-pill">
-            <span>Выбрать</span>
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
+          <div class="asset-right">
+            <span class="asset-price" id="active-pair-price">—</span>
+            <span class="chevron">⌄</span>
           </div>
-        </div>
-      </button>
+        </button>
 
-      <!-- Clean Expiration & Mode Controls -->
-      <section class="card glass compact">
-        <div class="control-block">
-          <div class="control-head">
-            <span class="control-label">Экспирация (Pocket Option)</span>
-            <span class="control-hint" id="tf-hint">3 мин · ML активна ✓</span>
-          </div>
-          <div class="exp-grid three" id="exp-presets-sec" style="margin-bottom: 6px;">
-            <button class="exp-btn sec-btn" data-tf="5s" data-h="1" type="button">⚡ 5 сек</button>
-            <button class="exp-btn sec-btn" data-tf="15s" data-h="1" type="button">⚡ 15 сек</button>
-            <button class="exp-btn sec-btn" data-tf="30s" data-h="1" type="button">⚡ 30 сек</button>
-          </div>
-          <div class="exp-grid six" id="exp-presets">
-            <button class="exp-btn" data-tf="1m" data-h="1" type="button">1 мин</button>
-            <button class="exp-btn" data-tf="1m" data-h="2" type="button">2 мин</button>
-            <button class="exp-btn active" data-tf="1m" data-h="3" type="button">3 мин</button>
-            <button class="exp-btn" data-tf="1m" data-h="5" type="button">5 мин</button>
-            <button class="exp-btn" data-tf="5m" data-h="3" type="button">15 мин</button>
-            <button class="exp-btn" data-tf="15m" data-h="2" type="button">30 мин</button>
-          </div>
+        <!-- Single Clean Expiration Strip -->
+        <div class="exp-bar" id="exp-presets">
+          <button class="exp-pill" data-tf="15s" data-h="1" type="button">15с</button>
+          <button class="exp-pill" data-tf="30s" data-h="1" type="button">30с</button>
+          <button class="exp-pill" data-tf="1m" data-h="1" type="button">1м</button>
+          <button class="exp-pill active" data-tf="1m" data-h="2" type="button">2м</button>
+          <button class="exp-pill" data-tf="1m" data-h="3" type="button">3м</button>
+          <button class="exp-pill" data-tf="1m" data-h="5" type="button">5м</button>
         </div>
 
-        <div class="control-block" style="margin-top: 12px;">
-          <div class="control-head">
-            <span class="control-label">Торговая стратегия</span>
-          </div>
-          <div class="strat-grid" id="strategy-chips">
-            <button class="strat-btn active" data-strategy="ai_pro" type="button">
-              <span class="strat-title">🏆 OTC Pro (Откат)</span>
-              <span class="strat-sub">RSI7 + серия + BB (60%+)</span>
-            </button>
-            <button class="strat-btn" data-strategy="turbo_scalp" type="button">
-              <span class="strat-title">⚡ Турбо Откат</span>
-              <span class="strat-sub">Лучшая для 5–30 сек</span>
-            </button>
-            <button class="strat-btn" data-strategy="reversal_bb" type="button">
-              <span class="strat-title">🔄 Канал BB+Z</span>
-              <span class="strat-sub">Разворот от границ</span>
-            </button>
-            <button class="strat-btn" data-strategy="trend_sniper" type="button">
-              <span class="strat-title">📈 Откат по тренду</span>
-              <span class="strat-sub">Вход на коррекции EMA</span>
-            </button>
-          </div>
-        </div>
+        <!-- Primary Action Button -->
+        <button class="btn-main" id="btn-get-signal" type="button">
+          ⚡ Найти точный сигнал
+        </button>
 
-        <div class="control-block" style="margin-top: 10px;">
-          <div class="mode-segmented two" id="mode-chips">
-            <button class="mode-btn active" data-mode="strict" type="button">🎯 Автопоиск сильного</button>
-            <button class="mode-btn" data-mode="always" type="button">⚡ Мгновенный</button>
-          </div>
-        </div>
-
-        <!-- Primary Hero CTA Button -->
-        <div class="cta-stack">
-          <button class="btn-hero" id="btn-get-signal" type="button">
-            <span class="btn-hero-shimmer"></span>
-            <span class="btn-hero-content" id="btn-get-signal-content">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <span>Получить сигнал</span>
-            </span>
-          </button>
-
-          <button class="btn-ghost-row" id="btn-find-best" type="button">
-            <span>🔍 Автопоиск лучшей пары прямо сейчас</span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-              <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </button>
+        <!-- Subtle scope switch -->
+        <div class="scope-row">
+          <label class="scope-toggle">
+            <input type="checkbox" id="chk-all-pairs" checked />
+            <span>Искать по всем открытым парам (быстрее)</span>
+          </label>
+          <span class="rec-hint">Лучше: 2м–3м</span>
         </div>
       </section>
 
-      <!-- Signal Result Card -->
-      <section class="card glass signal-card" id="signal-card">
-        <!-- Standby placeholder before first click -->
-        <div class="signal-standby" id="signal-standby">
-          <div class="standby-orb">⚡</div>
-          <div class="standby-title">Готов к анализу <span id="standby-pair">BTC/USD</span></div>
-          <p class="standby-desc">
-            Выбери нужную валютную пару или криптовалюту выше и нажми <b>«Получить сигнал»</b> — AI проверит 36 рыночных признаков и 5 индикаторов в реальном времени.
-          </p>
-        </div>
-
-        <!-- Analyzing loader / Live Auto-Hunt Radar -->
-        <div class="signal-loading hidden" id="signal-loading">
-          <div class="radar-wrap">
-            <div class="radar-ring"></div>
-            <div class="radar-spinner"></div>
+      <!-- Minimal Signal Result / Radar Card -->
+      <section class="card signal-card hidden" id="signal-card">
+        <!-- Live Radar State -->
+        <div class="radar-state hidden" id="signal-loading">
+          <div class="radar-row">
+            <div class="spinner"></div>
+            <div>
+              <div class="radar-title" id="loading-title">Ищу точный вход...</div>
+              <div class="radar-sub" id="hunt-meta">Проверяю открытые пары Pocket Option</div>
+            </div>
           </div>
-          <div class="loading-title" id="loading-title">Ищу сильный сигнал...</div>
-          <div class="loading-sub" id="loading-sub">Сканирую живые котировки · жду перегрев 68%+</div>
-          <div class="hunt-meta hidden" id="hunt-meta"></div>
-          <button class="btn-stop-hunt hidden" id="btn-stop-hunt" type="button">⏹ Остановить поиск</button>
+          <button class="btn-stop" id="btn-stop-hunt" type="button">Остановить</button>
         </div>
 
-        <!-- Active Signal View -->
+        <!-- Clean Signal Result -->
         <div class="signal-result hidden" id="signal-result">
-          <div class="signal-hero-row">
-            <div class="signal-hero-left">
-              <div class="signal-badges-row">
-                <span class="strength-pill" id="sig-strength">СИЛЬНЫЙ</span>
-                <span class="timer-pill" id="sig-timer">⏱ 0:59</span>
-              </div>
-              <div class="signal-dir" id="sig-direction">▲ ВВЕРХ (CALL)</div>
-              <div class="signal-pair-row">
-                <div class="signal-pair-line" id="sig-pair-line">BTC/USD · Экспирация 3 мин</div>
-                <button class="btn-copy-pair" id="btn-copy-pair" type="button" title="Скопировать название пары">
-                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
-                    <rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2.2"/>
-                    <path d="M5 15H4C2.895 15 2 14.105 2 13V4C2 2.895 2.895 2 4 2H13C14.105 2 15 2.895 15 4V5" stroke="currentColor" stroke-width="2.2"/>
-                  </svg>
-                  <span id="btn-copy-pair-text">Копировать</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Circular Confidence Gauge -->
-            <div class="gauge-wrap">
-              <svg class="gauge-svg" viewBox="0 0 80 80">
-                <circle class="gauge-bg" cx="40" cy="40" r="33" />
-                <circle class="gauge-arc" id="sig-gauge-arc" cx="40" cy="40" r="33" stroke-dasharray="207.3" stroke-dashoffset="207.3" />
-              </svg>
-              <div class="gauge-center">
-                <span class="gauge-val" id="sig-confidence">—%</span>
-                <span class="gauge-lbl">точность</span>
-              </div>
-            </div>
+          <div class="sig-top">
+            <div class="sig-dir" id="sig-direction">▲ ВВЕРХ</div>
+            <div class="sig-conf" id="sig-confidence">76%</div>
           </div>
 
-          <!-- Wait explanation box (shown only on WAIT) -->
-          <div class="wait-box hidden" id="sig-wait-box">
-            <div class="wait-reason" id="sig-wait-reason"></div>
-            <button class="btn-wait-scan" id="btn-wait-find-best" type="button">
-              🔍 Найти пару с активным сигналом →
+          <div class="sig-pair-bar">
+            <div class="sig-pair-left">
+              <strong id="sig-pair-name">AUD/CHF OTC</strong>
+              <span class="payout-tag" id="sig-payout">92%</span>
+            </div>
+            <button class="btn-copy" id="btn-copy-pair" type="button">
+              <span id="btn-copy-pair-text">📋 Копировать</span>
             </button>
           </div>
 
-          <!-- Warning banner -->
-          <div class="warning-banner hidden" id="sig-warning"></div>
-
-          <!-- Key Signal Telemetry -->
-          <div class="meta-grid">
-            <div class="meta-item">
-              <span>Цена входа</span>
-              <strong id="sig-entry">—</strong>
-            </div>
-            <div class="meta-item">
-              <span>Экспирация</span>
-              <strong id="sig-exp">3 мин</strong>
-            </div>
-            <div class="meta-item">
-              <span>ML (рост)</span>
-              <strong id="sig-ml">—%</strong>
-            </div>
-            <div class="meta-item">
-              <span>Тренд HTF</span>
-              <strong id="sig-trend">—</strong>
-            </div>
+          <div class="sig-meta-line">
+            <span>Вход <strong id="sig-entry">—</strong></span>
+            <span>·</span>
+            <span id="sig-exp">2 мин</span>
+            <span>·</span>
+            <span class="sig-timer" id="sig-timer">⏱ 0:59</span>
           </div>
 
-          <!-- Support / Resistance Strip -->
-          <div class="levels-strip">
-            <div class="level-pill">
-              <span class="dot-green"></span>
-              <span>Поддержка: <strong id="sig-support">—</strong></span>
-            </div>
-            <div class="level-pill">
-              <span class="dot-red"></span>
-              <span>Сопротивление: <strong id="sig-resistance">—</strong></span>
-            </div>
-          </div>
+          <div class="sig-reason" id="sig-reason">—</div>
 
-          <!-- Demo Entry Buttons -->
-          <div class="demo-actions">
-            <div class="stake-row">
-              <span>Записать в демо-счёт:</span>
-              <div class="chip-row" id="stake-chips">
-                <button class="chip active" data-stake="10" type="button">$10</button>
-                <button class="chip" data-stake="25" type="button">$25</button>
-                <button class="chip" data-stake="50" type="button">$50</button>
-                <button class="chip" data-stake="100" type="button">$100</button>
-              </div>
-            </div>
-            <div class="trade-btns">
-              <button class="btn-call" id="btn-demo-call" type="button">▲ CALL (ВВЕРХ)</button>
-              <button class="btn-put" id="btn-demo-put" type="button">▼ PUT (ВНИЗ)</button>
-            </div>
-            <div class="hint-note">
-              Сверяй цену входа с обычной (не OTC) парой на Pocket Option.
-            </div>
-          </div>
+          <!-- Collapsible Details (hidden by default for minimalism) -->
+          <button class="details-toggle" id="btn-toggle-details" type="button">
+            <span>Подробнее и демо-сделка</span>
+            <span id="details-arrow">⌄</span>
+          </button>
 
-          <!-- Indicator Breakdown -->
-          <div class="ind-header">
-            <span>Подтверждение индикаторов</span>
-            <strong id="sig-tech">0 / 5</strong>
+          <div class="details-body hidden" id="details-body">
+            <div class="ind-list" id="ind-list"></div>
+            <div class="demo-row">
+              <button class="btn-mini-call" id="btn-demo-call" type="button">▲ Демо CALL ($10)</button>
+              <button class="btn-mini-put" id="btn-demo-put" type="button">▼ Демо PUT ($10)</button>
+            </div>
           </div>
-          <div class="ind-list" id="ind-list"></div>
         </div>
       </section>
 
-      <!-- Live Chart -->
-      <section class="card glass chart-card">
-        <div class="chart-header">
-          <div>
-            <span class="pair-big" id="chart-pair">BTC/USD</span>
-            <span class="price-big" id="chart-price">—</span>
-          </div>
-          <div class="chart-header-right">
-            <div class="legend">
-              <span class="leg-ema9">EMA9</span>
-              <span class="leg-ema21">EMA21</span>
-            </div>
-            <button class="icon-btn" id="btn-refresh" title="Обновить график" type="button">↻</button>
-          </div>
+      <!-- Clean Live Chart -->
+      <section class="card chart-card">
+        <div class="chart-top">
+          <span class="chart-title" id="chart-pair">EUR/USD OTC</span>
+          <span class="chart-src" id="data-source">Подключение...</span>
         </div>
         <div id="chart-container" class="chart-box"></div>
       </section>
@@ -289,205 +135,94 @@
 
     <!-- TAB 2: SCANNER -->
     <main id="tab-scanner" class="tab-view">
-      <section class="card glass">
+      <section class="card">
         <div class="row-between">
-          <div>
-            <h2 class="sec-title">Сканер рынка</h2>
-            <p class="sec-sub">Лучшие сигналы по всем парам прямо сейчас</p>
-          </div>
-          <button class="btn-primary small" id="btn-run-scan" type="button">↻ Сканировать</button>
+          <h2 class="sec-title">Сканер Pocket Option</h2>
+          <button class="btn-small" id="btn-run-scan" type="button">↻ Обновить</button>
         </div>
-
-        <div class="mode-segmented four" id="scanner-market-filter" style="margin-top: 12px;">
-          <button class="mode-btn active" data-market="all" type="button">Все</button>
-          <button class="mode-btn" data-market="currency" type="button">Валюты</button>
-          <button class="mode-btn" data-market="crypto" type="button">Крипта</button>
-          <button class="mode-btn" data-market="other" type="button">Акции/Сырьё</button>
+        <div class="seg-bar" id="scanner-market-filter">
+          <button class="seg-btn active" data-market="currency" type="button">Валюты</button>
+          <button class="seg-btn" data-market="crypto" type="button">Крипта</button>
+          <button class="seg-btn" data-market="other" type="button">Акции/Сырьё</button>
+          <button class="seg-btn" data-market="all" type="button">Все</button>
         </div>
-
-        <div id="scanner-list" class="scanner-list">
-          <div class="empty-state">Нажми «Сканировать», чтобы проверить все пары</div>
+        <div id="scanner-list" class="list-stack">
+          <div class="empty-state">Нажми «Обновить» для сканирования</div>
         </div>
       </section>
     </main>
 
-    <!-- TAB 3: BACKTEST & ML -->
-    <main id="tab-backtest" class="tab-view">
-      <section class="card glass">
-        <div class="row-between">
-          <div>
-            <h2 class="sec-title">ML-модель и Бэктест</h2>
-            <p class="sec-sub">Честная проверка на исторических свечах (out-of-sample)</p>
-          </div>
-        </div>
-        <div class="bt-actions">
-          <button class="btn-primary" id="btn-run-bt" type="button">Тест (<span id="bt-pair-lbl">BTC/USD</span>)</button>
-          <button class="btn-secondary" id="btn-train-ml" type="button">Переобучить ML</button>
-        </div>
-        <div id="bt-status" class="bt-status"></div>
-
-        <div class="stats-grid" id="bt-metrics">
-          <div class="stat-box">
-            <span>Винрейт сигналов</span>
-            <strong id="bt-winrate">—</strong>
-          </div>
-          <div class="stat-box">
-            <span>Безубыток (85%)</span>
-            <strong>54.1%</strong>
-          </div>
-          <div class="stat-box">
-            <span>Сделок (✅ / ❌)</span>
-            <strong id="bt-counts">—</strong>
-          </div>
-          <div class="stat-box">
-            <span>Демо P&amp;L ($10)</span>
-            <strong id="bt-pnl">—</strong>
-          </div>
-        </div>
-
-        <div class="equity-wrap">
-          <div class="equity-title">Кривая демо-баланса на тесте (старт $1000)</div>
-          <svg id="equity-svg" viewBox="0 0 360 120" preserveAspectRatio="none"></svg>
-        </div>
-
-        <p class="disclaimer">
-          Бэктест строится на прошлых рыночных свечах без подглядывания в будущее. Бинарные опционы несут высокий риск — сначала проверяй стратегию на демо-счёте.
-        </p>
-      </section>
-    </main>
-
-    <!-- TAB 4: DEMO JOURNAL -->
+    <!-- TAB 3: DEMO -->
     <main id="tab-demo" class="tab-view">
-      <section class="card glass">
+      <section class="card">
         <div class="row-between">
+          <h2 class="sec-title">Демо-счёт</h2>
+          <button class="btn-small danger" id="btn-reset-demo" type="button">Сброс</button>
+        </div>
+        <div class="demo-summary">
           <div>
-            <h2 class="sec-title">Демо-счёт</h2>
-            <p class="sec-sub">Автопроверка по реальной цене закрытия</p>
+            <div class="demo-bal" id="demo-balance">$1000.00</div>
+            <div class="demo-pnl" id="demo-pnl">+$0.00</div>
           </div>
-          <button class="btn-danger small" id="btn-reset-demo" type="button">Сброс</button>
-        </div>
-
-        <div class="balance-hero">
-          <div class="balance-label">Текущий баланс</div>
-          <div class="balance-amount" id="demo-balance">$1000.00</div>
-          <div class="balance-pnl" id="demo-pnl">+$0.00</div>
-        </div>
-
-        <div class="stats-grid">
-          <div class="stat-box">
-            <span>Винрейт</span>
-            <strong id="demo-winrate">0%</strong>
-          </div>
-          <div class="stat-box">
-            <span>Плюс / Минус</span>
-            <strong id="demo-wl">0 / 0</strong>
+          <div class="demo-stats">
+            <div>Винрейт: <strong id="demo-winrate">0%</strong></div>
+            <div>Плюс/Минус: <strong id="demo-wl">0 / 0</strong></div>
           </div>
         </div>
-
-        <div id="trades-list" class="trades-list">
-          <div class="empty-state">Пока нет демо-сделок. Открой сделку во вкладке «Сигнал».</div>
+        <div id="trades-list" class="list-stack">
+          <div class="empty-state">Сделок пока нет</div>
         </div>
       </section>
     </main>
   </div>
 
-  <!-- Floating Glass Bottom Navigation -->
+  <!-- Minimal 3-Tab Bottom Navigation -->
   <nav class="bottom-nav">
-    <button class="nav-btn active" data-tab="signal" type="button">
-      <svg class="nav-svg" viewBox="0 0 24 24" fill="none">
-        <path d="M13 2L3 14H12L11 22L21 10H12L13 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <span>Сигнал</span>
-    </button>
-    <button class="nav-btn" data-tab="scanner" type="button">
-      <svg class="nav-svg" viewBox="0 0 24 24" fill="none">
-        <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
-        <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-      </svg>
-      <span>Сканер</span>
-    </button>
-    <button class="nav-btn" data-tab="backtest" type="button">
-      <svg class="nav-svg" viewBox="0 0 24 24" fill="none">
-        <path d="M3 17L9 11L13 15L21 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M16 7H21V12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-      </svg>
-      <span>ML / Тест</span>
-    </button>
-    <button class="nav-btn" data-tab="demo" type="button">
-      <svg class="nav-svg" viewBox="0 0 24 24" fill="none">
-        <rect x="3" y="5" width="18" height="14" rx="3" stroke="currentColor" stroke-width="2"/>
-        <path d="M3 10H21" stroke="currentColor" stroke-width="2"/>
-      </svg>
-      <span>Демо</span>
-    </button>
+    <button class="nav-btn active" data-tab="signal" type="button">⚡ Сигнал</button>
+    <button class="nav-btn" data-tab="scanner" type="button">🔍 Сканер</button>
+    <button class="nav-btn" data-tab="demo" type="button">📊 Демо</button>
   </nav>
 
-  <!-- Asset Picker Bottom Sheet Modal -->
+  <!-- Asset Picker Sheet -->
   <div class="modal-backdrop hidden" id="asset-modal">
-    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Выбор актива">
+    <div class="bottom-sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
-      <div class="sheet-header">
+      <div class="row-between">
         <div>
           <h3 class="sheet-title">Активы Pocket Option</h3>
-          <p class="sheet-sub" id="sheet-sub-text">Только открытые сейчас пары с живой доходностью %</p>
+          <p class="sheet-sub" id="sheet-sub-text">Только открытые сейчас пары</p>
         </div>
-        <button class="sheet-close" id="btn-close-picker" type="button" aria-label="Закрыть">✕</button>
+        <button class="sheet-close" id="btn-close-picker" type="button">✕</button>
       </div>
-
-      <div class="search-box">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
-          <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <input type="text" id="asset-search" placeholder="Поиск (EUR, BTC, Gold, Apple, OTC...)" autocomplete="off" />
+      <input type="text" id="asset-search" class="search-input" placeholder="Поиск (EUR, BTC, Gold, Apple...)" autocomplete="off" />
+      <div class="seg-bar" id="modal-market-tabs">
+        <button class="seg-btn active" data-market="currency" type="button">Валюты</button>
+        <button class="seg-btn" data-market="crypto" type="button">Крипта</button>
+        <button class="seg-btn" data-market="other" type="button">Акции/Сырьё</button>
+        <button class="seg-btn" data-market="all" type="button">Все</button>
       </div>
-
-      <div class="mode-segmented four" id="modal-market-tabs">
-        <button class="mode-btn active" data-market="currency" type="button">Валюты</button>
-        <button class="mode-btn" data-market="crypto" type="button">Крипта</button>
-        <button class="mode-btn" data-market="other" type="button">Акции/Сырьё</button>
-        <button class="mode-btn" data-market="all" type="button">Все</button>
-      </div>
-
       <div class="asset-list" id="asset-list"></div>
     </div>
   </div>
 
-  <!-- Pocket Option SSID Modal -->
+  <!-- Pocket Option SSID Sheet -->
   <div class="modal-backdrop hidden" id="ssid-modal">
-    <div class="bottom-sheet" role="dialog" aria-modal="true" aria-label="Подключение Pocket Option SSID">
+    <div class="bottom-sheet" role="dialog" aria-modal="true">
       <div class="sheet-handle"></div>
-      <div class="sheet-header">
-        <div>
-          <h3 class="sheet-title">🔌 Подключить Pocket Option (SSID)</h3>
-          <p class="sheet-sub">Бесплатные живые OTC-котировки напрямую с брокера</p>
-        </div>
-        <button class="sheet-close" id="btn-close-ssid" type="button" aria-label="Закрыть">✕</button>
+      <div class="row-between">
+        <h3 class="sheet-title">Pocket Option SSID</h3>
+        <button class="sheet-close" id="btn-close-ssid" type="button">✕</button>
       </div>
-
-      <div class="ssid-status-box" id="ssid-status-box">Статус: не подключён</div>
-
-      <div class="ssid-steps">
-        <div><b>1.</b> Открой <b>демо-счёт</b> Pocket Option в браузере (рекомендуем именно Demo).</div>
-        <div><b>2.</b> Нажми <code>F12</code> → вкладка <b>Network</b> → фильтр <b>WS</b> → обнови страницу.</div>
-        <div><b>3.</b> Нажми на подключение <code>demo-api-eu.po.market</code> → вкладка <b>Messages</b>.</div>
-        <div><b>4.</b> Скопируй строку, начинающуюся с <code>42["auth",{...}]</code>, и вставь ниже:</div>
+      <div class="ssid-status" id="ssid-status-box">Статус: проверка...</div>
+      <div class="ssid-help">
+        Открой демо-счёт Pocket Option → <code>⌘+⌥+I</code> → <b>Network</b> → <b>WS</b> → обнови страницу → <b>Messages</b> → скопируй строку <code>42["auth",{...}]</code>:
       </div>
-
-      <textarea
-        id="ssid-input"
-        class="ssid-textarea"
-        rows="3"
-        placeholder='42["auth",{"sessionToken":"...","uid":"...","isDemo":1}]'
-      ></textarea>
-
-      <button class="btn-hero" id="btn-save-ssid" type="button">
-        <span class="btn-hero-content" id="btn-save-ssid-text">🔌 Подключить и проверить</span>
-      </button>
+      <textarea id="ssid-input" class="ssid-textarea" rows="3" placeholder='42["auth",{"session":"...","isDemo":1,...}]'></textarea>
+      <button class="btn-main" id="btn-save-ssid" type="button">Подключить</button>
     </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=11"></script>
+  <script src="/static/app.js?v=12"></script>
 </body>
 </html>
