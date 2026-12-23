@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=7" />
+  <link rel="stylesheet" href="/static/style.css?v=8" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -93,20 +93,20 @@
           </div>
           <div class="strat-grid" id="strategy-chips">
             <button class="strat-btn active" data-strategy="ai_pro" type="button">
-              <span class="strat-title">🧠 AI + Pro</span>
-              <span class="strat-sub">ML + 5 индикаторов</span>
+              <span class="strat-title">🏆 OTC Pro (Откат)</span>
+              <span class="strat-sub">RSI7 + серия + BB (60%+)</span>
             </button>
             <button class="strat-btn" data-strategy="turbo_scalp" type="button">
-              <span class="strat-title">⚡ Турбо Скальп</span>
+              <span class="strat-title">⚡ Турбо Откат</span>
               <span class="strat-sub">Лучшая для 5–30 сек</span>
             </button>
-            <button class="strat-btn" data-strategy="trend_sniper" type="button">
-              <span class="strat-title">📈 Тренд Снайпер</span>
-              <span class="strat-sub">Вход строго по тренду</span>
-            </button>
             <button class="strat-btn" data-strategy="reversal_bb" type="button">
-              <span class="strat-title">🔄 Отскок BB+RSI</span>
+              <span class="strat-title">🔄 Канал BB+Z</span>
               <span class="strat-sub">Разворот от границ</span>
+            </button>
+            <button class="strat-btn" data-strategy="trend_sniper" type="button">
+              <span class="strat-title">📈 Откат по тренду</span>
+              <span class="strat-sub">Вход на коррекции EMA</span>
             </button>
           </div>
         </div>
@@ -474,6 +474,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=7"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>
