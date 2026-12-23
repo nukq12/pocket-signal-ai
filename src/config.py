@@ -17,6 +17,7 @@ load_dotenv(BASE_DIR / ".env")
 TELEGRAM_BOT_TOKEN: str = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
 WEBAPP_URL: str = os.getenv("WEBAPP_URL", "").strip().rstrip("/")
 TWELVE_DATA_API_KEY: str = os.getenv("TWELVE_DATA_API_KEY", "").strip()
+OTCHARTS_API_KEY: str = os.getenv("OTCHARTS_API_KEY", "").strip()
 HOST: str = os.getenv("HOST", "0.0.0.0")
 PORT: int = int(os.getenv("PORT", "8000"))
 AUTO_SIGNAL_MIN_CONFIDENCE: float = float(os.getenv("AUTO_SIGNAL_MIN_CONFIDENCE", "0.62"))
@@ -155,13 +156,62 @@ PAIRS: dict[str, dict] = {
         "yahoo": "EURJPY=X",
         "decimals": 3,
     },
+    # Pocket Option OTC pairs (via OTCharts API)
+    "EUR/USD OTC": {
+        "name": "EUR/USD OTC",
+        "market": "otc",
+        "otcharts": "EURUSD_otc",
+        "decimals": 5,
+    },
+    "GBP/USD OTC": {
+        "name": "GBP/USD OTC",
+        "market": "otc",
+        "otcharts": "GBPUSD_otc",
+        "decimals": 5,
+    },
+    "USD/JPY OTC": {
+        "name": "USD/JPY OTC",
+        "market": "otc",
+        "otcharts": "USDJPY_otc",
+        "decimals": 3,
+    },
+    "AUD/USD OTC": {
+        "name": "AUD/USD OTC",
+        "market": "otc",
+        "otcharts": "AUDUSD_otc",
+        "decimals": 5,
+    },
+    "USD/CAD OTC": {
+        "name": "USD/CAD OTC",
+        "market": "otc",
+        "otcharts": "USDCAD_otc",
+        "decimals": 5,
+    },
+    "EUR/JPY OTC": {
+        "name": "EUR/JPY OTC",
+        "market": "otc",
+        "otcharts": "EURJPY_otc",
+        "decimals": 3,
+    },
+    "AUD/CAD OTC": {
+        "name": "AUD/CAD OTC",
+        "market": "otc",
+        "otcharts": "AUDCAD_otc",
+        "decimals": 5,
+    },
+    "CHF/JPY OTC": {
+        "name": "CHF/JPY OTC",
+        "market": "otc",
+        "otcharts": "CHFJPY_otc",
+        "decimals": 3,
+    },
 }
 
 TIMEFRAMES: dict[str, dict] = {
-    "1m": {"binance": "1m", "twelve": "1min", "yahoo": "1m", "yahoo_period": "2d", "minutes": 1},
-    "3m": {"binance": "3m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "minutes": 3},
-    "5m": {"binance": "5m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "minutes": 5},
-    "15m": {"binance": "15m", "twelve": "15min", "yahoo": "15m", "yahoo_period": "15d", "minutes": 15},
+    "1m": {"binance": "1m", "twelve": "1min", "yahoo": "1m", "yahoo_period": "2d", "otcharts_tf": 60, "minutes": 1},
+    "3m": {"binance": "3m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "otcharts_tf": 180, "minutes": 3},
+    "5m": {"binance": "5m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "otcharts_tf": 300, "minutes": 5},
+    "15m": {"binance": "15m", "twelve": "15min", "yahoo": "15m", "yahoo_period": "15d", "otcharts_tf": 900, "minutes": 15},
 }
 
 DEFAULT_PAYOUT_RATE: float = 0.85  # Typical 85% payout on Pocket Option

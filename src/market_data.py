@@ -8,7 +8,7 @@ import httpx
 import pandas as pd
 import yfinance as yf
 
-from .config import PAIRS, TIMEFRAMES, TWELVE_DATA_API_KEY
+from .config import OTCHARTS_API_KEY, PAIRS, TIMEFRAMES, TWELVE_DATA_API_KEY
 
 # Simple in-memory TTL cache + persistent HTTP client for low-latency requests
 _CACHE: dict[tuple[str, str, int], tuple[float, pd.DataFrame, str]] = {}
@@ -109,6 +109,77 @@ async def fetch_binance_deep(symbol: str, interval: str, total_candles: int = 40
     return df
 
 
+async def _fetch_otcharts(symbol: str, tf_sec: int, limit: int, venue: str = "otc") -> pd.DataFrame:
+    if not OTCHARTS_API_KEY:
+        raise RuntimeError("OTCHARTS_API_KEY не задан в .env")
+    limit = min(max(limit, 50), 1000)
+    client = _get_client()
+    resp = await client.get(
+        "https://otcharts.com/v1/candles",
+        headers={"Authorization": f"Bearer {OTCHARTS_API_KEY}"},
+        params={"venue": venue, "symbol": symbol, "tf": tf_sec, "limit": limit},
+    )
+    try:
+        data = resp.json()
+    except Exception as exc:
+        resp.raise_for_status()
+        raise RuntimeError(f"OTCharts invalid response: {exc}") from exc
+
+    if isinstance(data, dict) and data.get("error"):
+        err_msg = str(data["error"])
+        if "free API tier is paused" in err_msg:
+            raise RuntimeError(
+                "OTCharts временно приостановил бесплатный тариф API (нужен API Lite или возобновление free-тарифа на otcharts.com)."
+            )
+        raise RuntimeError(f"OTCharts API: {err_msg}")
+
+    if resp.status_code >= 400:
+        raise RuntimeError(f"OTCharts HTTP {resp.status_code}: {data}")
+
+    raw_items = data.get("candles") if isinstance(data, dict) else data
+    if raw_items is None and isinstance(data, dict):
+        raw_items = data.get("data") or data.get("bars")
+    if not isinstance(raw_items, list) or len(raw_items) < 20:
+        raise RuntimeError(f"OTCharts вернул недостаточно свечей для {symbol}")
+
+    rows: list[dict[str, float | int]] = []
+    for item in raw_items:
+        if isinstance(item, dict):
+            raw_t = item.get("time", item.get("timestamp", item.get("t")))
+            if isinstance(raw_t, str):
+                ts = int(pd.Timestamp(raw_t, tz="UTC").timestamp())
+            else:
+                ts_num = int(raw_t)
+                ts = ts_num // 1000 if ts_num > 10**12 else ts_num
+            rows.append(
+                {
+                    "time": ts,
+                    "open": float(item.get("open", item.get("o"))),
+                    "high": float(item.get("high", item.get("h"))),
+                    "low": float(item.get("low", item.get("l"))),
+                    "close": float(item.get("close", item.get("c"))),
+                    "volume": float(item.get("volume", item.get("v", 0.0)) or 0.0),
+                }
+            )
+        elif isinstance(item, (list, tuple)) and len(item) >= 5:
+            ts_num = int(item[0])
+            ts = ts_num // 1000 if ts_num > 10**12 else ts_num
+            rows.append(
+                {
+                    "time": ts,
+                    "open": float(item[1]),
+                    "high": float(item[2]),
+                    "low": float(item[3]),
+                    "close": float(item[4]),
+                    "volume": float(item[5]) if len(item) > 5 else 0.0,
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    df = df.sort_values("time").drop_duplicates("time").reset_index(drop=True)
+    return df
+
+
 async def _fetch_twelve_data(symbol: str, interval: str, limit: int) -> pd.DataFrame:
     if not TWELVE_DATA_API_KEY:
         raise RuntimeError("TWELVE_DATA_API_KEY not configured")
@@ -197,7 +268,10 @@ async def fetch_candles(pair: str, timeframe: str = "1m", limit: int = 300, use_
     df: pd.DataFrame | None = None
     source = ""
 
-    if pair_cfg["market"] == "crypto":
+    if pair_cfg["market"] == "otc":
+        df = await _fetch_otcharts(pair_cfg["otcharts"], tf_cfg["otcharts_tf"], limit, venue="otc")
+        source = "OTCharts (OTC live)"
+    elif pair_cfg["market"] == "crypto":
         try:
             df = await _fetch_binance(pair_cfg["binance"], tf_cfg["binance"], limit)
             source = "Binance (live)"

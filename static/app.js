@@ -30,6 +30,14 @@ const ASSET_META = {
   "AUD/USD": { icon: "A$", bg: "linear-gradient(135deg,#0d9488,#0f766e)", label: "Australian Dollar / USD" },
   "USD/CAD": { icon: "C$", bg: "linear-gradient(135deg,#dc2626,#991b1b)", label: "US Dollar / CAD" },
   "EUR/JPY": { icon: "€¥", bg: "linear-gradient(135deg,#0ea5e9,#6366f1)", label: "Euro / Japanese Yen" },
+  "EUR/USD OTC": { icon: "€", bg: "linear-gradient(135deg,#f59e0b,#2563eb)", label: "Pocket Option OTC" },
+  "GBP/USD OTC": { icon: "£", bg: "linear-gradient(135deg,#f59e0b,#7c3aed)", label: "Pocket Option OTC" },
+  "USD/JPY OTC": { icon: "¥", bg: "linear-gradient(135deg,#f59e0b,#e11d48)", label: "Pocket Option OTC" },
+  "AUD/USD OTC": { icon: "A$", bg: "linear-gradient(135deg,#f59e0b,#0d9488)", label: "Pocket Option OTC" },
+  "USD/CAD OTC": { icon: "C$", bg: "linear-gradient(135deg,#f59e0b,#dc2626)", label: "Pocket Option OTC" },
+  "EUR/JPY OTC": { icon: "€¥", bg: "linear-gradient(135deg,#f59e0b,#6366f1)", label: "Pocket Option OTC" },
+  "AUD/CAD OTC": { icon: "AC", bg: "linear-gradient(135deg,#f59e0b,#059669)", label: "Pocket Option OTC" },
+  "CHF/JPY OTC": { icon: "₣¥", bg: "linear-gradient(135deg,#f59e0b,#0284c7)", label: "Pocket Option OTC" },
 };
 
 function getAssetMeta(pair) {
@@ -141,7 +149,7 @@ function updateAssetTriggerUI() {
 
   document.getElementById("active-pair-name").textContent = state.pair;
   const tagEl = document.getElementById("active-market-tag");
-  tagEl.textContent = market === "crypto" ? "Крипта 24/7" : "Forex";
+  tagEl.textContent = market === "crypto" ? "Крипта 24/7" : market === "otc" ? "OTC (OTCharts)" : "Forex";
   tagEl.className = `market-tag ${market}`;
 
   document.getElementById("active-pair-sub").textContent = `${meta.label} · Нажми, чтобы сменить`;
@@ -191,7 +199,7 @@ function renderModalList() {
     .map((p) => {
       const meta = getAssetMeta(p.name);
       const isAct = p.name === state.pair;
-      const mLabel = p.market === "crypto" ? "Крипта 24/7" : "Forex (Пн–Пт)";
+      const mLabel = p.market === "crypto" ? "Крипта 24/7" : p.market === "otc" ? "Pocket Option OTC" : "Forex (Пн–Пт)";
       return `
         <button class="asset-option ${isAct ? "active" : ""}" data-pair="${p.name}" type="button">
           <div class="asset-opt-left">
@@ -268,8 +276,16 @@ async function requestFreshSignal() {
         `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=${state.mode}&fresh=true`
       ),
     ]);
-    if (!candlesRes.ok || !sigRes.ok) {
-      throw new Error("Не удалось получить свежие котировки");
+    if (!sigRes.ok) {
+      let errMsg = "Не удалось получить свежие котировки";
+      try {
+        const errJson = await sigRes.json();
+        if (errJson?.detail) errMsg = errJson.detail;
+      } catch (_) {}
+      throw new Error(errMsg);
+    }
+    if (!candlesRes.ok) {
+      throw new Error("Не удалось загрузить график");
     }
 
     const cData = await candlesRes.json();

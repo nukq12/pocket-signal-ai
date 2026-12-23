@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=3" />
+  <link rel="stylesheet" href="/static/style.css?v=4" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -252,10 +252,11 @@
           <button class="btn-primary small" id="btn-run-scan" type="button">↻ Сканировать</button>
         </div>
 
-        <div class="mode-segmented" id="scanner-market-filter" style="margin-top: 12px;">
+        <div class="mode-segmented four" id="scanner-market-filter" style="margin-top: 12px;">
           <button class="mode-btn active" data-market="all" type="button">Все</button>
-          <button class="mode-btn" data-market="crypto" type="button">Крипта 24/7</button>
+          <button class="mode-btn" data-market="crypto" type="button">Крипта</button>
           <button class="mode-btn" data-market="forex" type="button">Forex</button>
+          <button class="mode-btn" data-market="otc" type="button">OTC</button>
         </div>
 
         <div id="scanner-list" class="scanner-list">
@@ -395,9 +396,10 @@
         <input type="text" id="asset-search" placeholder="Поиск пары (BTC, EUR, SOL, GBP...)" autocomplete="off" />
       </div>
 
-      <div class="mode-segmented" id="modal-market-tabs">
-        <button class="mode-btn active" data-market="crypto" type="button">Крипта 24/7</button>
-        <button class="mode-btn" data-market="forex" type="button">Валюты (Forex)</button>
+      <div class="mode-segmented four" id="modal-market-tabs">
+        <button class="mode-btn active" data-market="crypto" type="button">Крипта</button>
+        <button class="mode-btn" data-market="forex" type="button">Forex</button>
+        <button class="mode-btn" data-market="otc" type="button">OTC</button>
         <button class="mode-btn" data-market="all" type="button">Все</button>
       </div>
 
@@ -406,6 +408,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=3"></script>
+  <script src="/static/app.js?v=4"></script>
 </body>
 </html>

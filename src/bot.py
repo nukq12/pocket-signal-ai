@@ -54,7 +54,8 @@ def _main_keyboard(chat_id: int) -> InlineKeyboardMarkup:
         [
             [
                 InlineKeyboardButton(text="🪙 Крипта 24/7", callback_data="menu:pairs:crypto"),
-                InlineKeyboardButton(text="💱 Forex пары", callback_data="menu:pairs:forex"),
+                InlineKeyboardButton(text="💱 Forex", callback_data="menu:pairs:forex"),
+                InlineKeyboardButton(text="⚡ OTC", callback_data="menu:pairs:otc"),
             ],
             [
                 InlineKeyboardButton(text="🔍 Найти лучший сигнал", callback_data="action:scan"),
@@ -146,7 +147,12 @@ async def cb_home(call: CallbackQuery) -> None:
 async def cb_pairs(call: CallbackQuery) -> None:
     parts = call.data.split(":")
     market = parts[2] if len(parts) >= 3 else "crypto"
-    title = "🪙 Выбери криптовалюту (24/7):" if market == "crypto" else "💱 Выбери валютную пару (Forex, Пн–Пт):"
+    titles = {
+        "crypto": "🪙 Выбери криптовалюту (24/7):",
+        "forex": "💱 Выбери валютную пару (Forex, Пн–Пт):",
+        "otc": "⚡ Выбери пару Pocket Option OTC (OTCharts API):",
+    }
+    title = titles.get(market, "Выбери пару:")
     await call.message.edit_text(
         f"<b>{title}</b>\nНажми на пару, чтобы получить свежий AI + теханализ сигнал (экспирация 3 мин).",
         parse_mode="HTML",
