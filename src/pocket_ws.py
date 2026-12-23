@@ -131,6 +131,8 @@ class PocketOptionQuoteClient:
         self._subscribed: dict[str, int] = {}
         self._pending_binary_event: str | None = None
         self._send_lock = asyncio.Lock()
+        # Pocket Option servers often use UTC+2 (+7200s) timestamps; auto-learned from live ticks
+        self._server_time_offset: int = 7200
 
     def status(self) -> dict[str, Any]:
         return {
@@ -378,20 +380,31 @@ class PocketOptionQuoteClient:
                         continue
             return
 
-        if event in ("updateHistoryNew", "loadHistoryPeriod") and isinstance(payload, dict):
+        if event in ("updateHistoryNew", "updateHistoryNewFast", "loadHistoryPeriod", "loadHistoryPeriodFast") and isinstance(payload, dict):
             self._ingest_history(payload)
             return
+
+    def _learn_offset(self, broker_ts: float) -> None:
+        raw = broker_ts - time.time()
+        if abs(raw) > 86400:
+            return
+        snapped = int(round(raw / 1800.0) * 1800)
+        if snapped != self._server_time_offset:
+            self._server_time_offset = snapped
+            logger.info("Learned Pocket Option server time offset: %+ds", snapped)
 
     def _ingest_tick(self, symbol: str, ts: float, price: float) -> None:
         if ts > 10**12:
             ts = ts / 1000.0
-        self._last_ticks[symbol] = (ts, price)
+        self._learn_offset(ts)
+        utc_ts = ts - self._server_time_offset
+        self._last_ticks[symbol] = (utc_ts, price)
 
         # Update any cached candle series for this symbol
         for (sym, period), bucket_map in self._candles.items():
             if sym != symbol:
                 continue
-            bucket = int(ts // period) * period
+            bucket = int(utc_ts // period) * period
             c = bucket_map.get(bucket)
             if c is None:
                 bucket_map[bucket] = {
@@ -413,7 +426,7 @@ class PocketOptionQuoteClient:
         if not symbol:
             return
         symbol = str(symbol)
-        period = int(payload.get("period") or 60)
+        period = int(payload.get("period") or self._subscribed.get(symbol) or 60)
         key = (symbol, period)
         bucket_map = self._candles.setdefault(key, {})
 
@@ -426,12 +439,12 @@ class PocketOptionQuoteClient:
                         ts = int(float(row[0]))
                         if ts > 10**12:
                             ts //= 1000
+                        utc_ts = ts - self._server_time_offset
                         o, p2, p3, p4 = float(row[1]), float(row[2]), float(row[3]), float(row[4])
-                        # Pocket Option sends [time, open, close, high, low]
                         c_val = p2
                         h_val = max(o, c_val, p3, p4)
                         l_val = min(o, c_val, p3, p4)
-                        bucket = (ts // period) * period
+                        bucket = (utc_ts // period) * period
                         bucket_map[bucket] = {
                             "time": bucket,
                             "open": o,
@@ -443,12 +456,38 @@ class PocketOptionQuoteClient:
                     except Exception:
                         continue
 
-        # 2. Tick history array: [[time, price], ...]
-        raw_hist = payload.get("history") or payload.get("data")
+        # 2. FastHistory / loadHistoryPeriodFast OHLCV dicts in `data` or tick history in `history`
+        raw_hist = payload.get("data") if isinstance(payload.get("data"), list) else payload.get("history")
         if isinstance(raw_hist, list):
             ticks: list[tuple[float, float]] = []
             for entry in raw_hist:
-                if isinstance(entry, list) and len(entry) >= 2:
+                if isinstance(entry, dict) and "time" in entry:
+                    try:
+                        ts = float(entry["time"])
+                        if ts > 10**12:
+                            ts /= 1000.0
+                        utc_ts = int(ts) - self._server_time_offset
+                        if "open" in entry and "close" in entry:
+                            o = float(entry["open"])
+                            c_val = float(entry["close"])
+                            h_val = float(entry.get("high", max(o, c_val)))
+                            l_val = float(entry.get("low", min(o, c_val)))
+                            vol = float(entry.get("volume", 1.0) or 1.0)
+                            bucket = (utc_ts // period) * period
+                            bucket_map[bucket] = {
+                                "time": bucket,
+                                "open": o,
+                                "high": max(o, c_val, h_val),
+                                "low": min(o, c_val, l_val),
+                                "close": c_val,
+                                "volume": vol,
+                            }
+                        else:
+                            price = float(entry.get("price", entry.get("close")))
+                            ticks.append((ts, price))
+                    except Exception:
+                        continue
+                elif isinstance(entry, list) and len(entry) >= 2:
                     try:
                         ts = float(entry[0])
                         if ts > 10**12:
@@ -456,44 +495,38 @@ class PocketOptionQuoteClient:
                         ticks.append((ts, float(entry[1])))
                     except Exception:
                         continue
-                elif isinstance(entry, dict) and "time" in entry:
-                    try:
-                        ts = float(entry["time"])
-                        if ts > 10**12:
-                            ts /= 1000.0
-                        price = float(entry.get("price", entry.get("close")))
-                        ticks.append((ts, price))
-                    except Exception:
-                        continue
-            ticks.sort(key=lambda x: x[0])
-            for ts, price in ticks:
-                bucket = int(ts // period) * period
-                c = bucket_map.get(bucket)
-                if c is None:
-                    bucket_map[bucket] = {
-                        "time": bucket,
-                        "open": price,
-                        "high": price,
-                        "low": price,
-                        "close": price,
-                        "volume": 1.0,
-                    }
-                else:
-                    c["high"] = max(float(c["high"]), price)
-                    c["low"] = min(float(c["low"]), price)
-                    c["close"] = price
-                    c["volume"] = float(c["volume"]) + 1.0
             if ticks:
-                self._last_ticks[symbol] = ticks[-1]
+                ticks.sort(key=lambda x: x[0])
+                self._learn_offset(ticks[-1][0])
+                for ts, price in ticks:
+                    utc_ts = ts - self._server_time_offset
+                    bucket = int(utc_ts // period) * period
+                    c = bucket_map.get(bucket)
+                    if c is None:
+                        bucket_map[bucket] = {
+                            "time": bucket,
+                            "open": price,
+                            "high": price,
+                            "low": price,
+                            "close": price,
+                            "volume": 1.0,
+                        }
+                    else:
+                        c["high"] = max(float(c["high"]), price)
+                        c["low"] = min(float(c["low"]), price)
+                        c["close"] = price
+                        c["volume"] = float(c["volume"]) + 1.0
+                self._last_ticks[symbol] = (ticks[-1][0] - self._server_time_offset, ticks[-1][1])
 
         # Trim to most recent 600 candles
         if len(bucket_map) > 600:
             for old_k in sorted(bucket_map.keys())[:-600]:
                 del bucket_map[old_k]
 
-        ev = self._history_events.get(key)
-        if ev:
-            ev.set()
+        if len(bucket_map) >= 20:
+            ev = self._history_events.get(key)
+            if ev:
+                ev.set()
 
     async def fetch_candles(self, symbol: str, period_sec: int = 60, limit: int = 200) -> pd.DataFrame:
         if not self._auth_payload:
@@ -519,27 +552,23 @@ class PocketOptionQuoteClient:
             ev = asyncio.Event()
             self._history_events[key] = ev
             self._subscribed[symbol] = period_sec
+            broker_now = int(time.time()) + self._server_time_offset
             await self._emit("subfor", symbol)
             await self._emit("changeSymbol", {"asset": symbol, "period": period_sec})
+            await self._emit(
+                "loadHistoryPeriod",
+                {
+                    "asset": symbol,
+                    "index": broker_now,
+                    "time": broker_now,
+                    "offset": max(limit * period_sec, 10800),
+                    "period": period_sec,
+                },
+            )
             try:
                 await asyncio.wait_for(ev.wait(), timeout=6.0)
             except asyncio.TimeoutError:
-                # Fallback: explicit loadHistoryPeriod request
-                now_ts = int(time.time())
-                await self._emit(
-                    "loadHistoryPeriod",
-                    {
-                        "asset": symbol,
-                        "index": now_ts,
-                        "time": now_ts,
-                        "offset": max(limit * period_sec, 3600),
-                        "period": period_sec,
-                    },
-                )
-                try:
-                    await asyncio.wait_for(ev.wait(), timeout=5.0)
-                except asyncio.TimeoutError:
-                    pass
+                pass
 
         bucket_map = self._candles.get(key, {})
         if len(bucket_map) < 20:
