@@ -47,6 +47,12 @@ def parse_ssid(raw: str) -> tuple[dict[str, Any], str]:
     if (s.startswith("'") and s.endswith("'")) or (s.startswith('"') and s.endswith('"')):
         s = s[1:-1].strip()
 
+    # Strip trailing Chrome DevTools timestamp (e.g. "\t1798048421.535752") if copied from Messages table
+    if s.startswith("42["):
+        end_idx = s.rfind("]")
+        if end_idx != -1:
+            s = s[: end_idx + 1].strip()
+
     payload: dict[str, Any] | None = None
 
     # Case 1: starts with 42["auth", {...}]
