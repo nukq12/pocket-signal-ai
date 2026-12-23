@@ -101,6 +101,50 @@ function hapticNotify(type = "success") {
   } catch (_) {}
 }
 
+async function copyPairName(pairName) {
+  const text = pairName || state.lastSignal?.pair || state.pair;
+  if (!text) return;
+  let ok = false;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch (_) {}
+
+  if (!ok) {
+    try {
+      const ta = document.createElement("textarea");
+      ta.value = text;
+      ta.style.position = "fixed";
+      ta.style.opacity = "0";
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand("copy");
+      document.body.removeChild(ta);
+      ok = true;
+    } catch (_) {}
+  }
+
+  if (ok) {
+    haptic("light");
+    const btn = document.getElementById("btn-copy-pair");
+    const lbl = document.getElementById("btn-copy-pair-text");
+    if (btn && lbl) {
+      btn.classList.add("copied");
+      lbl.textContent = "Скопировано ✓";
+      clearTimeout(btn._t);
+      btn._t = setTimeout(() => {
+        btn.classList.remove("copied");
+        lbl.textContent = "Копировать";
+      }, 1800);
+    }
+    showToast(`📋 Скопировано: ${text}`);
+  } else {
+    showToast("Не удалось скопировать");
+  }
+}
+
 function showToast(msg) {
   const el = document.getElementById("toast");
   el.textContent = msg;
@@ -1028,6 +1072,8 @@ function bindEvents() {
 
   // Primary Signal CTA & Find Best
   document.getElementById("btn-get-signal").addEventListener("click", requestFreshSignal);
+  document.getElementById("btn-copy-pair").addEventListener("click", () => copyPairName());
+  document.getElementById("sig-pair-line").addEventListener("click", () => copyPairName());
   document.getElementById("btn-stop-hunt").addEventListener("click", () => {
     haptic("light");
     showStandby();

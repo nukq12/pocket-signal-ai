@@ -709,11 +709,44 @@ body {
 .signal-dir.PUT  { color: var(--put-bright); text-shadow: 0 0 24px rgba(244, 63, 94, 0.35); }
 .signal-dir.WAIT { color: var(--wait); }
 
+.signal-pair-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
 .signal-pair-line {
   font-size: 12px;
   color: var(--muted);
-  margin-top: 4px;
-  font-weight: 500;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.btn-copy-pair {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(59, 130, 246, 0.16);
+  color: #93c5fd;
+  border: 1px solid rgba(96, 165, 250, 0.35);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-copy-pair:active {
+  transform: scale(0.95);
+}
+
+.btn-copy-pair.copied {
+  background: rgba(16, 185, 129, 0.2);
+  color: var(--call-bright);
+  border-color: rgba(16, 185, 129, 0.45);
 }
 
 /* Circular Confidence Gauge */

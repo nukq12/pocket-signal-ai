@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=10" />
+  <link rel="stylesheet" href="/static/style.css?v=11" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -171,7 +171,16 @@
                 <span class="timer-pill" id="sig-timer">⏱ 0:59</span>
               </div>
               <div class="signal-dir" id="sig-direction">▲ ВВЕРХ (CALL)</div>
-              <div class="signal-pair-line" id="sig-pair-line">BTC/USD · Экспирация 3 мин</div>
+              <div class="signal-pair-row">
+                <div class="signal-pair-line" id="sig-pair-line">BTC/USD · Экспирация 3 мин</div>
+                <button class="btn-copy-pair" id="btn-copy-pair" type="button" title="Скопировать название пары">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none">
+                    <rect x="9" y="9" width="13" height="13" rx="2" stroke="currentColor" stroke-width="2.2"/>
+                    <path d="M5 15H4C2.895 15 2 14.105 2 13V4C2 2.895 2.895 2 4 2H13C14.105 2 15 2.895 15 4V5" stroke="currentColor" stroke-width="2.2"/>
+                  </svg>
+                  <span id="btn-copy-pair-text">Копировать</span>
+                </button>
+              </div>
             </div>
 
             <!-- Circular Confidence Gauge -->
@@ -479,6 +488,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=10"></script>
+  <script src="/static/app.js?v=11"></script>
 </body>
 </html>
