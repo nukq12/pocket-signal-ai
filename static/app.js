@@ -25,6 +25,7 @@ const state = {
   huntActive: false,
   huntTimer: null,
   huntAttempt: 0,
+  recentPairs: {}, // pair -> timestamp (3-min cooldown so radar doesn't repeat the same pair)
   chart: null,
   candleSeries: null,
   ema9Series: null,
@@ -268,28 +269,33 @@ async function startSniperHunt() {
       : `Скан #${state.huntAttempt} · жду сильный вход по ${state.pair}...`;
 
     try {
-      // 1. Check current pair first
-      const curRes = await fetch(
-        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=strict&strategy=${strategy}&fresh=true`
-      );
-      if (curRes.ok) {
-        const curSig = await curRes.json();
-        if (curSig.direction !== "WAIT") {
-          finishHunt(curSig);
-          return;
+      const nowMs = Date.now();
+      const onCooldown = (pName) => nowMs - (state.recentPairs[pName] || 0) < 180000;
+
+      // 1. Check current pair first (unless it just fired in last 3 min when searching all pairs)
+      if (!searchAll || !onCooldown(state.pair)) {
+        const curRes = await fetch(
+          `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=strict&strategy=${strategy}&fresh=true`
+        );
+        if (curRes.ok) {
+          const curSig = await curRes.json();
+          if (curSig.direction !== "WAIT") {
+            finishHunt(curSig);
+            return;
+          }
         }
       }
 
       if (!state.huntActive) return;
 
-      // 2. If searching all pairs, scan top 20 open high-payout pairs
+      // 2. If searching all pairs, scan top 20 open high-payout pairs (skipping pairs on 3-min cooldown)
       if (searchAll) {
         const scanRes = await fetch(
           `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${market}&mode=strict&strategy=${strategy}&fresh=true`
         );
         if (scanRes.ok) {
           const data = await scanRes.json();
-          const hit = (data.results || []).find((r) => r.direction !== "WAIT");
+          const hit = (data.results || []).find((r) => r.direction !== "WAIT" && !onCooldown(r.pair));
           if (hit) {
             state.pair = hit.pair;
             updateAssetUI();
@@ -298,7 +304,7 @@ async function startSniperHunt() {
           }
           const best = (data.results || [])[0];
           if (best) {
-            metaEl.textContent = `Скан #${state.huntAttempt} · ближе всех ${best.pair} (${best.confidence}%)`;
+            metaEl.textContent = `Скан #${state.huntAttempt} · жду разворот · ближе всех ${best.pair} (${best.confidence}%)`;
           }
         }
       }
@@ -316,6 +322,7 @@ async function startSniperHunt() {
 
 function finishHunt(sig) {
   stopHunt();
+  state.recentPairs[sig.pair] = Date.now();
   state.lastSignal = sig;
   document.getElementById("active-pair-price").textContent = sig.price;
   renderSignal(sig);

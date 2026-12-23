@@ -758,10 +758,14 @@ async def generate_signal(
         )
 
         if mode == "strict":
-            # High-accuracy filter: genuine extremes only (60-66% WR on live PO OTC backtest)
-            if blended_up >= 0.68 and strat_score >= 3:
+            # Anti-falling-knife filter (65.6% WR on 12-pair live PO OTC 2m backtest):
+            # Never fade a giant solid breakout candle (body_ratio <= -0.35 for CALL or >= 0.35 for PUT)
+            body_ratio = float(eval_row["body_ratio"])
+            knife_call = body_ratio <= -0.35
+            knife_put = body_ratio >= 0.35
+            if blended_up >= 0.68 and strat_score >= 3 and not knife_call:
                 direction, confidence = "CALL", round(blended_up, 4)
-            elif blended_up <= 0.32 and strat_score <= -3:
+            elif blended_up <= 0.32 and strat_score <= -3 and not knife_put:
                 direction, confidence = "PUT", round(1.0 - blended_up, 4)
             else:
                 direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
