@@ -22,6 +22,7 @@ from sklearn.preprocessing import StandardScaler
 from .config import DEFAULT_PAYOUT_RATE, MODELS_DIR, PAIRS, TIMEFRAMES
 from .indicators import FEATURE_COLUMNS, compute_indicators, technical_confluence
 from .market_data import fetch_binance_deep, fetch_candles
+from .pocket_ws import po_client
 
 # Cache loaded models and recent signals in memory to keep free-tier CPU low
 _MODEL_CACHE: dict[str, dict[str, Any]] = {}
@@ -711,7 +712,13 @@ async def generate_signal(
     def _infer() -> dict[str, Any]:
         feat_df = compute_indicators(df)
         tf_sec = int(TIMEFRAMES[timeframe]["seconds"])
-        is_crypto_min = PAIRS[pair]["market"] == "crypto" and tf_sec >= 60
+        po_asset = po_client.resolve_asset(pair)
+        pair_cfg = PAIRS.get(pair)
+        asset_market = po_asset["market"] if po_asset else (pair_cfg["market"] if pair_cfg else "currency")
+        decimals = int(po_asset["decimals"]) if po_asset else int(pair_cfg["decimals"] if pair_cfg else 5)
+        payout = po_asset.get("payout") if po_asset else None
+        is_po_feed = "Pocket Option" in source
+        is_crypto_min = (not is_po_feed) and asset_market == "crypto" and tf_sec >= 60
 
         # Use the LIVE candle (-1) for OTC & short-term mean-reversion so spikes are caught immediately;
         # use last completed candle (-2) for Crypto ML inference to match training distribution
@@ -765,7 +772,6 @@ async def generate_signal(
 
         # Support / resistance over last 30 candles
         recent_30 = feat_df.tail(30)
-        decimals = PAIRS[pair]["decimals"]
         support = round(float(recent_30["low"].min()), decimals)
         resistance = round(float(recent_30["high"].max()), decimals)
 
@@ -798,7 +804,8 @@ async def generate_signal(
 
         return {
             "pair": pair,
-            "market": PAIRS[pair]["market"],
+            "market": asset_market,
+            "payout": payout,
             "timeframe": timeframe,
             "horizon": horizon,
             "strategy": strategy,

@@ -42,19 +42,33 @@ const ASSET_META = {
   "ETH/USD OTC": { icon: "Ξ", bg: "linear-gradient(135deg,#f59e0b,#6366f1)", label: "Ethereum OTC (PO)" },
 };
 
-function getAssetMeta(pair) {
-  return (
-    ASSET_META[pair] || {
-      icon: pair.slice(0, 2),
-      bg: "linear-gradient(135deg,#3b82f6,#06b6d4)",
-      label: pair,
-    }
-  );
+function getAssetMeta(pair, pairObj = null) {
+  if (ASSET_META[pair]) return ASSET_META[pair];
+  const cat = pairObj?.category || pairObj?.market || "";
+  if (cat.includes("crypto")) {
+    return { icon: "₿", bg: "linear-gradient(135deg,#f59e0b,#6366f1)", label: "Криптовалюта" };
+  }
+  if (cat === "stock") {
+    return { icon: "📈", bg: "linear-gradient(135deg,#0ea5e9,#2563eb)", label: "Акция" };
+  }
+  if (cat === "commodity") {
+    return { icon: "🥇", bg: "linear-gradient(135deg,#eab308,#b45309)", label: "Сырьё" };
+  }
+  if (cat === "index") {
+    return { icon: "🏛", bg: "linear-gradient(135deg,#8b5cf6,#4f46e5)", label: "Индекс" };
+  }
+  const clean = pair.replace(" OTC", "").slice(0, 3);
+  return {
+    icon: clean.slice(0, 2),
+    bg: pairObj?.is_otc ? "linear-gradient(135deg,#f59e0b,#2563eb)" : "linear-gradient(135deg,#3b82f6,#06b6d4)",
+    label: pairObj?.is_otc ? "Pocket Option OTC" : "Валютная пара",
+  };
 }
 
 const state = {
   pairs: [],
-  modalMarket: "crypto",
+  livePoCatalog: false,
+  modalMarket: "currency",
   scannerMarket: "all",
   pair: "BTC/USD",
   tf: "1m",
@@ -146,8 +160,8 @@ function initChart() {
 
 function updateAssetTriggerUI() {
   const pairObj = state.pairs.find((p) => p.name === state.pair);
-  const market = pairObj ? pairObj.market : "crypto";
-  const meta = getAssetMeta(state.pair);
+  const market = pairObj ? pairObj.market : "currency";
+  const meta = getAssetMeta(state.pair, pairObj);
 
   const iconEl = document.getElementById("active-asset-icon");
   iconEl.textContent = meta.icon;
@@ -155,10 +169,22 @@ function updateAssetTriggerUI() {
 
   document.getElementById("active-pair-name").textContent = state.pair;
   const tagEl = document.getElementById("active-market-tag");
-  tagEl.textContent = market === "crypto" ? "Крипта 24/7" : market === "otc" ? "Pocket Option OTC" : "Forex";
-  tagEl.className = `market-tag ${market}`;
+  const payoutTxt = pairObj?.payout ? ` · ${pairObj.payout}%` : "";
+  if (pairObj?.is_otc) {
+    tagEl.textContent = `OTC${payoutTxt}`;
+    tagEl.className = "market-tag otc";
+  } else if (market === "crypto") {
+    tagEl.textContent = `Крипта${payoutTxt}`;
+    tagEl.className = "market-tag crypto";
+  } else if (market === "other") {
+    tagEl.textContent = `${meta.label}${payoutTxt}`;
+    tagEl.className = "market-tag forex";
+  } else {
+    tagEl.textContent = `Валюта${payoutTxt}`;
+    tagEl.className = "market-tag forex";
+  }
 
-  document.getElementById("active-pair-sub").textContent = `${meta.label} · Нажми, чтобы сменить`;
+  document.getElementById("active-pair-sub").textContent = `${meta.label} · Нажми, чтобы сменить актив`;
   document.getElementById("chart-pair").textContent = state.pair;
   document.getElementById("bt-pair-lbl").textContent = state.pair;
   document.getElementById("standby-pair").textContent = state.pair;
@@ -229,10 +255,20 @@ function renderModalList() {
   const q = document.getElementById("asset-search").value.trim().toLowerCase();
 
   const filtered = state.pairs.filter((p) => {
-    if (state.modalMarket !== "all" && p.market !== state.modalMarket) return false;
+    if (state.modalMarket !== "all") {
+      if (state.modalMarket === "currency") {
+        if (p.market !== "currency" && p.market !== "forex" && p.market !== "otc") return false;
+      } else if (p.market !== state.modalMarket) {
+        return false;
+      }
+    }
     if (!q) return true;
-    const meta = getAssetMeta(p.name);
-    return p.name.toLowerCase().includes(q) || meta.label.toLowerCase().includes(q);
+    const meta = getAssetMeta(p.name, p);
+    return (
+      p.name.toLowerCase().includes(q) ||
+      (p.symbol && p.symbol.toLowerCase().includes(q)) ||
+      meta.label.toLowerCase().includes(q)
+    );
   });
 
   if (!filtered.length) {
@@ -242,19 +278,32 @@ function renderModalList() {
 
   listEl.innerHTML = filtered
     .map((p) => {
-      const meta = getAssetMeta(p.name);
+      const meta = getAssetMeta(p.name, p);
       const isAct = p.name === state.pair;
-      const mLabel = p.market === "crypto" ? "Крипта 24/7" : p.market === "otc" ? "Pocket Option OTC" : "Forex (Пн–Пт)";
+      const catMap = {
+        currency: "Валюта",
+        cryptocurrency: "Крипта",
+        crypto: "Крипта",
+        stock: "Акция",
+        commodity: "Сырьё",
+        index: "Индекс",
+      };
+      const catLbl = catMap[p.category || p.market] || meta.label;
+      const otcSuffix = p.is_otc ? " · OTC" : "";
+      const payoutHtml = p.payout ? `<span class="payout-pill">${p.payout}%</span>` : "";
       return `
         <button class="asset-option ${isAct ? "active" : ""}" data-pair="${p.name}" type="button">
           <div class="asset-opt-left">
             <div class="asset-opt-icon" style="background:${meta.bg}">${meta.icon}</div>
             <div>
               <div class="asset-opt-name">${p.name}</div>
-              <div class="asset-opt-desc">${meta.label} · ${mLabel}</div>
+              <div class="asset-opt-desc">${catLbl}${otcSuffix}</div>
             </div>
           </div>
-          ${isAct ? '<span class="asset-opt-check">✓</span>' : ""}
+          <div class="asset-opt-right">
+            ${payoutHtml}
+            ${isAct ? '<span class="asset-opt-check">✓</span>' : ""}
+          </div>
         </button>`;
     })
     .join("");
@@ -376,8 +425,15 @@ async function startAutoHunt() {
   btn.disabled = true;
 
   const pairObj = state.pairs.find((p) => p.name === state.pair);
-  const activeMarket = pairObj ? pairObj.market : "crypto";
-  const marketLabel = activeMarket === "otc" ? "OTC-парам" : activeMarket === "forex" ? "Forex-парам" : "Крипто-парам";
+  const activeMarket = pairObj ? pairObj.market : "all";
+  const marketLabels = {
+    currency: "валютным парам PO",
+    crypto: "крипто-парам PO",
+    other: "акциям и сырью PO",
+    otc: "OTC-парам PO",
+    forex: "Forex-парам",
+  };
+  const marketLabel = marketLabels[activeMarket] || "открытым парам PO";
 
   document.getElementById("signal-standby").classList.add("hidden");
   document.getElementById("signal-result").classList.add("hidden");
@@ -860,8 +916,9 @@ async function submitSsid() {
     if (data.ok) {
       input.value = "";
       document.getElementById("ssid-modal").classList.add("hidden");
-      showToast("🟢 Pocket Option подключён! OTC-пары теперь активны.");
+      showToast("🟢 Pocket Option подключён! Загружаю открытые пары...");
       hapticNotify("success");
+      await loadPairsCatalog();
     } else {
       showToast(data.status?.error || "Не удалось авторизоваться — проверь SSID");
       hapticNotify("warning");
@@ -1006,15 +1063,27 @@ function bindEvents() {
   });
 }
 
+async function loadPairsCatalog() {
+  const res = await fetch("/api/pairs");
+  const data = await res.json();
+  state.pairs = data.pairs || [];
+  state.livePoCatalog = Boolean(data.live_po_catalog);
+  if (state.pairs.length && !state.pairs.some((p) => p.name === state.pair)) {
+    state.pair = state.pairs[0].name;
+  }
+  const subEl = document.getElementById("sheet-sub-text");
+  if (subEl && state.livePoCatalog) {
+    subEl.textContent = `Открыто сейчас на Pocket Option: ${state.pairs.length} активов (отсортировано по %)`;
+  }
+  updateAssetTriggerUI();
+}
+
 async function boot() {
   initChart();
   bindEvents();
   updateTfHint();
   try {
-    const res = await fetch("/api/pairs");
-    const data = await res.json();
-    state.pairs = data.pairs;
-    updateAssetTriggerUI();
+    await loadPairsCatalog();
     await loadChartOnly();
     loadDemoTrades();
     refreshPoStatus();

@@ -91,9 +91,17 @@ async def api_po_ssid(req: SsidRequest) -> dict[str, Any]:
 
 @app.get("/api/pairs")
 async def list_pairs() -> dict[str, Any]:
+    po_open = po_client.get_open_assets()
+    if po_open:
+        return {
+            "pairs": po_open,
+            "timeframes": list(TIMEFRAMES.keys()),
+            "live_po_catalog": True,
+        }
     return {
         "pairs": list(PAIRS.values()),
         "timeframes": list(TIMEFRAMES.keys()),
+        "live_po_catalog": False,
     }
 
 
@@ -155,11 +163,23 @@ async def api_scan(
     strategy: str = Query("ai_pro"),
     fresh: bool = Query(False),
 ) -> dict[str, Any]:
-    selected_pairs = [
-        name
-        for name, cfg in PAIRS.items()
-        if market == "all" or cfg["market"] == market
-    ]
+    po_open = po_client.get_open_assets()
+    if po_open:
+        filtered = [
+            a for a in po_open
+            if market == "all"
+            or a["market"] == market
+            or (market == "otc" and a.get("is_otc"))
+            or (market == "forex" and a["market"] == "currency")
+        ]
+        # Scan top 14 highest-payout currently OPEN Pocket Option assets for speed & accuracy
+        selected_pairs = [a["name"] for a in filtered[:14]]
+    else:
+        selected_pairs = [
+            name
+            for name, cfg in PAIRS.items()
+            if market == "all" or cfg["market"] == market
+        ]
 
     async def _one(p: str) -> dict[str, Any] | None:
         try:
@@ -203,7 +223,7 @@ async def api_trades(user_id: str = Query("web")) -> dict[str, Any]:
 
 @app.post("/api/trades")
 async def api_create_trade(req: DemoTradeRequest) -> dict[str, Any]:
-    if req.pair not in PAIRS:
+    if req.pair not in PAIRS and po_client.resolve_asset(req.pair) is None:
         raise HTTPException(status_code=400, detail="Unknown pair")
     if req.direction.upper() not in ("CALL", "PUT"):
         raise HTTPException(status_code=400, detail="Direction must be CALL or PUT")

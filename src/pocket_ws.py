@@ -133,8 +133,13 @@ class PocketOptionQuoteClient:
         self._send_lock = asyncio.Lock()
         # Pocket Option servers often use UTC+2 (+7200s) timestamps; auto-learned from live ticks
         self._server_time_offset: int = 7200
+        # Live asset catalog received from Pocket Option `updateAssets`
+        self._assets: list[dict[str, Any]] = []
+        self._assets_by_name: dict[str, dict[str, Any]] = {}
+        self._assets_by_symbol: dict[str, dict[str, Any]] = {}
 
     def status(self) -> dict[str, Any]:
+        open_cnt = sum(1 for a in self._assets if a.get("is_open"))
         return {
             "configured": bool(self._auth_payload),
             "connected": self._connected,
@@ -143,7 +148,17 @@ class PocketOptionQuoteClient:
             "server": self._server_url,
             "error": self._last_error,
             "symbols_cached": len({sym for sym, _ in self._candles.keys()}),
+            "open_assets": open_cnt,
         }
+
+    def get_open_assets(self) -> list[dict[str, Any]]:
+        """Return currently open Pocket Option assets sorted by payout descending."""
+        open_list = [a for a in self._assets if a.get("is_open") and (a.get("payout") or 0) > 0]
+        open_list.sort(key=lambda a: (-(a.get("payout") or 0), a["name"]))
+        return open_list
+
+    def resolve_asset(self, pair_or_symbol: str) -> dict[str, Any] | None:
+        return self._assets_by_name.get(pair_or_symbol) or self._assets_by_symbol.get(pair_or_symbol)
 
     async def start_from_saved(self) -> None:
         raw = load_saved_ssid()
@@ -368,6 +383,10 @@ class PocketOptionQuoteClient:
             await self._emit("auth", self._auth_payload)
             return
 
+        if event == "updateAssets" and isinstance(payload, list):
+            self._ingest_assets(payload)
+            return
+
         if event == "updateStream" and isinstance(payload, list):
             for entry in payload:
                 if isinstance(entry, list) and len(entry) >= 3:
@@ -383,6 +402,63 @@ class PocketOptionQuoteClient:
         if event in ("updateHistoryNew", "updateHistoryNewFast", "loadHistoryPeriod", "loadHistoryPeriodFast") and isinstance(payload, dict):
             self._ingest_history(payload)
             return
+
+    def _ingest_assets(self, payload: list[Any]) -> None:
+        parsed: list[dict[str, Any]] = []
+        by_name: dict[str, dict[str, Any]] = {}
+        by_sym: dict[str, dict[str, Any]] = {}
+
+        for entry in payload:
+            if not isinstance(entry, list) or len(entry) < 6:
+                continue
+            try:
+                symbol = str(entry[1])
+                name = str(entry[2] or symbol)
+                raw_cat = str(entry[3] or "currency").lower()
+                decimals = int(entry[4]) if isinstance(entry[4], (int, float)) else 5
+                payout = int(entry[5]) if isinstance(entry[5], (int, float)) else 0
+                open_flag = True
+                for v in entry[12:]:
+                    if isinstance(v, bool):
+                        open_flag = v
+                        break
+
+                if "crypto" in raw_cat:
+                    market = "crypto"
+                elif raw_cat == "currency":
+                    market = "currency"
+                elif raw_cat in ("commodity", "stock", "index"):
+                    market = "other"
+                else:
+                    market = "other"
+
+                is_otc = symbol.lower().endswith("_otc") or "otc" in name.lower()
+                item = {
+                    "name": name,
+                    "symbol": symbol,
+                    "market": market,
+                    "category": raw_cat,
+                    "is_otc": is_otc,
+                    "payout": payout,
+                    "is_open": open_flag,
+                    "decimals": max(1, min(decimals, 6)),
+                    "source": "pocket_option",
+                }
+                parsed.append(item)
+                by_name[name] = item
+                by_sym[symbol] = item
+            except Exception:
+                continue
+
+        if parsed:
+            self._assets = parsed
+            self._assets_by_name = by_name
+            self._assets_by_symbol = by_sym
+            logger.info(
+                "Loaded %d Pocket Option assets (%d currently open)",
+                len(parsed),
+                sum(1 for a in parsed if a["is_open"]),
+            )
 
     def _learn_offset(self, broker_ts: float) -> None:
         raw = broker_ts - time.time()

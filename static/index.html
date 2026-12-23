@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=9" />
+  <link rel="stylesheet" href="/static/style.css?v=10" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -291,9 +291,9 @@
 
         <div class="mode-segmented four" id="scanner-market-filter" style="margin-top: 12px;">
           <button class="mode-btn active" data-market="all" type="button">Все</button>
+          <button class="mode-btn" data-market="currency" type="button">Валюты</button>
           <button class="mode-btn" data-market="crypto" type="button">Крипта</button>
-          <button class="mode-btn" data-market="forex" type="button">Forex</button>
-          <button class="mode-btn" data-market="otc" type="button">OTC</button>
+          <button class="mode-btn" data-market="other" type="button">Акции/Сырьё</button>
         </div>
 
         <div id="scanner-list" class="scanner-list">
@@ -419,8 +419,8 @@
       <div class="sheet-handle"></div>
       <div class="sheet-header">
         <div>
-          <h3 class="sheet-title">Выбор валютной пары / крипты</h3>
-          <p class="sheet-sub">Обычные рыночные пары для Pocket Option</p>
+          <h3 class="sheet-title">Активы Pocket Option</h3>
+          <p class="sheet-sub" id="sheet-sub-text">Только открытые сейчас пары с живой доходностью %</p>
         </div>
         <button class="sheet-close" id="btn-close-picker" type="button" aria-label="Закрыть">✕</button>
       </div>
@@ -430,13 +430,13 @@
           <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
           <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
         </svg>
-        <input type="text" id="asset-search" placeholder="Поиск пары (BTC, EUR, SOL, GBP...)" autocomplete="off" />
+        <input type="text" id="asset-search" placeholder="Поиск (EUR, BTC, Gold, Apple, OTC...)" autocomplete="off" />
       </div>
 
       <div class="mode-segmented four" id="modal-market-tabs">
-        <button class="mode-btn active" data-market="crypto" type="button">Крипта</button>
-        <button class="mode-btn" data-market="forex" type="button">Forex</button>
-        <button class="mode-btn" data-market="otc" type="button">OTC</button>
+        <button class="mode-btn active" data-market="currency" type="button">Валюты</button>
+        <button class="mode-btn" data-market="crypto" type="button">Крипта</button>
+        <button class="mode-btn" data-market="other" type="button">Акции/Сырьё</button>
         <button class="mode-btn" data-market="all" type="button">Все</button>
       </div>
 
@@ -479,6 +479,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=9"></script>
+  <script src="/static/app.js?v=10"></script>
 </body>
 </html>

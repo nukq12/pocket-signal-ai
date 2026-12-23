@@ -271,13 +271,22 @@ def _resample_candles(df: pd.DataFrame, period_sec: int) -> pd.DataFrame:
 
 async def fetch_candles(pair: str, timeframe: str = "1m", limit: int = 300, use_cache: bool = True) -> tuple[pd.DataFrame, str]:
     """Fetch OHLCV candles and return (DataFrame, source_name)."""
-    if pair not in PAIRS:
-        raise ValueError(f"Unknown pair: {pair}")
     if timeframe not in TIMEFRAMES:
         raise ValueError(f"Unknown timeframe: {timeframe}")
 
-    pair_cfg = PAIRS[pair]
     tf_cfg = TIMEFRAMES[timeframe]
+
+    # 1. Dynamic live Pocket Option asset (any currency, crypto, stock, commodity, index currently on PO)
+    po_asset = po_client.resolve_asset(pair)
+    if po_asset is not None and po_client.status()["authenticated"]:
+        df = await po_client.fetch_candles(po_asset["symbol"], period_sec=tf_cfg["otcharts_tf"], limit=limit)
+        mode_lbl = po_client.status()["mode"].upper()
+        return df, f"Pocket Option WS ({mode_lbl} live)"
+
+    if pair not in PAIRS:
+        raise ValueError(f"Пара {pair} не найдена или сейчас закрыта на Pocket Option")
+
+    pair_cfg = PAIRS[pair]
 
     cache_key = (pair, timeframe, limit)
     now = time.time()
