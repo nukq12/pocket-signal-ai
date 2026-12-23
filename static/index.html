@@ -41,12 +41,12 @@
           </div>
         </button>
 
-        <!-- Single Clean Expiration Strip -->
+        <!-- Single Clean Expiration Strip (30s default using 15s precision candles) -->
         <div class="exp-bar" id="exp-presets">
           <button class="exp-pill" data-tf="15s" data-h="1" type="button">15с</button>
-          <button class="exp-pill" data-tf="30s" data-h="1" type="button">30с</button>
+          <button class="exp-pill active" data-tf="15s" data-h="2" type="button">30с</button>
           <button class="exp-pill" data-tf="1m" data-h="1" type="button">1м</button>
-          <button class="exp-pill active" data-tf="1m" data-h="2" type="button">2м</button>
+          <button class="exp-pill" data-tf="1m" data-h="2" type="button">2м</button>
           <button class="exp-pill" data-tf="1m" data-h="3" type="button">3м</button>
           <button class="exp-pill" data-tf="1m" data-h="5" type="button">5м</button>
         </div>
@@ -62,7 +62,7 @@
             <input type="checkbox" id="chk-all-pairs" checked />
             <span>Искать по всем открытым парам (быстрее)</span>
           </label>
-          <span class="rec-hint">Лучше: 2м–3м</span>
+          <span class="rec-hint">Снайпер 30с</span>
         </div>
       </section>
 
@@ -170,6 +170,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=14"></script>
+  <script src="/static/app.js?v=15"></script>
 </body>
 </html>

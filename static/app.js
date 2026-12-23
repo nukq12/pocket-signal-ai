@@ -17,7 +17,7 @@ const state = {
   modalMarket: "currency",
   scannerMarket: "currency",
   pair: "EUR/USD OTC",
-  tf: "1m",
+  tf: "15s",
   horizon: 2,
   lastSignal: null,
   countdownTimer: null,
