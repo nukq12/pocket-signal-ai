@@ -60,6 +60,7 @@ const state = {
   tf: "1m",
   horizon: 3,
   mode: "always",
+  strategy: "ai_pro",
   stake: 10,
   lastSignal: null,
   signalCountdown: 0,
@@ -162,8 +163,19 @@ function updateAssetTriggerUI() {
 }
 
 function updateTfHint() {
-  const mins = state.tf === "1m" ? state.horizon : state.tf === "5m" ? 5 * state.horizon : 15 * state.horizon;
-  document.getElementById("tf-hint").textContent = `Pocket Option ${mins}м · ML активна ✓`;
+  const isSec = state.tf.endsWith("s");
+  let lbl = "";
+  if (isSec) {
+    const secs = parseInt(state.tf, 10) * state.horizon;
+    lbl = `Турбо ${secs} сек · Свечи ${state.tf}`;
+  } else {
+    const mins = state.tf === "1m" ? state.horizon : state.tf === "5m" ? 5 * state.horizon : 15 * state.horizon;
+    lbl = `Pocket Option ${mins} мин · ML ✓`;
+  }
+  document.getElementById("tf-hint").textContent = lbl;
+  if (state.chart) {
+    state.chart.applyOptions({ timeScale: { timeVisible: true, secondsVisible: isSec } });
+  }
 }
 
 function showStandby() {
@@ -270,7 +282,7 @@ async function requestFreshSignal() {
     const [candlesRes, sigRes] = await Promise.all([
       fetch(`/api/candles?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&limit=100`),
       fetch(
-        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=${state.mode}&fresh=true`
+        `/api/signal?pair=${encodeURIComponent(state.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=${state.mode}&strategy=${state.strategy}&fresh=true`
       ),
     ]);
     if (!sigRes.ok) {
@@ -369,7 +381,8 @@ function renderSignal(s) {
     arcEl.style.stroke = "#f59e0b";
   }
 
-  document.getElementById("sig-pair-line").textContent = `${s.pair} · Экспирация ${s.expiration_minutes} мин`;
+  const expLabel = s.expiration_label || `${s.expiration_minutes} мин`;
+  document.getElementById("sig-pair-line").textContent = `${s.pair} · ${expLabel} · ${s.strategy_name || ""}`;
 
   // Circular gauge (circumference = 2 * pi * 33 ≈ 207.3)
   const conf = Math.min(100, Math.max(0, Number(s.confidence) || 0));
@@ -379,7 +392,7 @@ function renderSignal(s) {
     arcEl.style.strokeDashoffset = offset.toFixed(1);
   });
 
-  startSignalCountdown(60);
+  startSignalCountdown(s.expiration_seconds && s.expiration_seconds < 60 ? s.expiration_seconds : 60);
 
   // Wait explanation box
   const waitBox = document.getElementById("sig-wait-box");
@@ -401,7 +414,7 @@ function renderSignal(s) {
 
   // Telemetry
   document.getElementById("sig-entry").textContent = s.price;
-  document.getElementById("sig-exp").textContent = `${s.expiration_minutes} мин`;
+  document.getElementById("sig-exp").textContent = s.expiration_label || `${s.expiration_minutes} мин`;
   document.getElementById("sig-ml").textContent = s.ml_ready ? `${s.ml_prob_up}%` : "—";
 
   const trendEl = document.getElementById("sig-trend");
@@ -440,7 +453,9 @@ async function findBestSignal() {
   haptic("medium");
   showToast("Сканирую пары, ищу самый точный сигнал...");
   try {
-    const res = await fetch(`/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=all&mode=${state.mode}`);
+    const res = await fetch(
+      `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=all&mode=${state.mode}&strategy=${state.strategy}`
+    );
     if (!res.ok) throw new Error("Ошибка сканера");
     const data = await res.json();
     const best = data.results.find((r) => r.direction !== "WAIT") || data.results[0];
@@ -493,7 +508,7 @@ async function runScanner() {
   list.innerHTML = `<div class="empty-state">Сканирую рынок (${state.tf})...</div>`;
   try {
     const res = await fetch(
-      `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${state.scannerMarket}&mode=${state.mode}`
+      `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${state.scannerMarket}&mode=${state.mode}&strategy=${state.strategy}`
     );
     const data = await res.json();
     if (!data.results.length) {
@@ -770,16 +785,35 @@ function bindEvents() {
     });
   });
 
-  // Expiration Presets
-  document.querySelectorAll("#exp-presets .exp-btn").forEach((btn) => {
+  // Expiration Presets (seconds + minutes)
+  const allExpBtns = document.querySelectorAll("#exp-presets-sec .exp-btn, #exp-presets .exp-btn");
+  allExpBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
       haptic("light");
       state.tf = btn.dataset.tf;
       state.horizon = Number(btn.dataset.h);
-      document.querySelectorAll("#exp-presets .exp-btn").forEach((b) => b.classList.remove("active"));
+      allExpBtns.forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
+
+      // Auto-select Turbo Scalp when choosing 5s/15s/30s for best accuracy
+      if (state.tf.endsWith("s") && state.strategy !== "turbo_scalp") {
+        state.strategy = "turbo_scalp";
+        document.querySelectorAll("#strategy-chips .strat-btn").forEach((b) => {
+          b.classList.toggle("active", b.dataset.strategy === "turbo_scalp");
+        });
+      }
       updateTfHint();
       loadChartOnly();
+    });
+  });
+
+  // Strategy Selector
+  document.querySelectorAll("#strategy-chips .strat-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      haptic("light");
+      state.strategy = btn.dataset.strategy;
+      document.querySelectorAll("#strategy-chips .strat-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
     });
   });
 

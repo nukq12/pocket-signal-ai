@@ -357,15 +357,228 @@ async def backtest_pair(pair: str, timeframe: str = "1m", horizon: int = 3) -> d
     return await asyncio.to_thread(_run_bt)
 
 
+STRATEGIES: dict[str, str] = {
+    "ai_pro": "🧠 AI + Pro",
+    "turbo_scalp": "⚡ Турбо Скальп (5–30с)",
+    "trend_sniper": "📈 Тренд Снайпер",
+    "reversal_bb": "🔄 Отскок (BB + RSI)",
+}
+
+
+def _format_exp_label(exp_seconds: int) -> str:
+    if exp_seconds < 60:
+        return f"{exp_seconds} сек"
+    mins = exp_seconds // 60
+    return f"{mins} мин"
+
+
+def _evaluate_strategy(
+    strategy: str,
+    feat_df: pd.DataFrame,
+    latest_closed: pd.Series,
+    prob_up: float,
+    tech: dict[str, Any],
+    trend_htf: str,
+) -> tuple[float, int, list[dict[str, str]]]:
+    """Compute (blended_prob_up, strategy_score, reasons_list) for the selected strategy."""
+    rsi7 = float(latest_closed["rsi_7"])
+    rsi14 = float(latest_closed["rsi_14"])
+    bb_pct = float(latest_closed["bb_pct"])
+    stoch_k = float(latest_closed["stoch_k"])
+    stoch_d = float(latest_closed["stoch_d"])
+    wick_imb = float(latest_closed["wick_imbalance"])
+    consec = float(latest_closed["consec_dir"])
+    ret1 = float(latest_closed["ret_1"])
+    ema9 = float(latest_closed["ema9"])
+    ema21 = float(latest_closed["ema21"])
+    ema50 = float(latest_closed["ema50"])
+    ema9_slope = float(latest_closed["ema9_slope"])
+    macd_hist = float(latest_closed["macd_hist"])
+    macd_delta = float(latest_closed["macd_hist_delta"])
+
+    if strategy == "turbo_scalp":
+        # Ultra-fast 5s–30s scalping: RSI(7), EMA5/13 micro-cross, exhaustion reversal, BB pierce, wick rejection
+        close_s = feat_df["close"].astype(float)
+        ema5 = float(close_s.ewm(span=5, adjust=False).mean().iloc[-2 if len(close_s) >= 2 else -1])
+        ema13 = float(close_s.ewm(span=13, adjust=False).mean().iloc[-2 if len(close_s) >= 2 else -1])
+        score = 0
+        reasons: list[dict[str, str]] = []
+
+        if ema5 > ema13 and ret1 >= 0:
+            score += 1
+            reasons.append({"name": "EMA 5/13", "bias": "CALL", "detail": "Быстрый микро-импульс вверх"})
+        elif ema5 < ema13 and ret1 <= 0:
+            score -= 1
+            reasons.append({"name": "EMA 5/13", "bias": "PUT", "detail": "Быстрый микро-импульс вниз"})
+        else:
+            reasons.append({"name": "EMA 5/13", "bias": "NEUTRAL", "detail": "Смена микро-импульса"})
+
+        if rsi7 <= 28:
+            score += 1
+            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "CALL", "detail": "Перепроданность — резкий отскок вверх"})
+        elif rsi7 >= 72:
+            score -= 1
+            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "PUT", "detail": "Перекупленность — резкий откат вниз"})
+        elif rsi7 > 53:
+            score += 1
+            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "CALL", "detail": "Бычий турбо-импульс"})
+        elif rsi7 < 47:
+            score -= 1
+            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "PUT", "detail": "Медвежий турбо-импульс"})
+        else:
+            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "NEUTRAL", "detail": "Нейтральная зона"})
+
+        if consec <= -3:
+            score += 1
+            reasons.append({"name": "Истощение свечей", "bias": "CALL", "detail": f"{int(abs(consec))} красных подряд — вероятен откат вверх"})
+        elif consec >= 3:
+            score -= 1
+            reasons.append({"name": "Истощение свечей", "bias": "PUT", "detail": f"{int(consec)} зелёных подряд — вероятен откат вниз"})
+        else:
+            reasons.append({"name": "Серия свечей", "bias": "NEUTRAL", "detail": "Нет перегрева серии"})
+
+        if wick_imb >= 0.22:
+            score += 1
+            reasons.append({"name": "Пин-бар / Тени", "bias": "CALL", "detail": "Длинная нижняя тень — откуп покупателями"})
+        elif wick_imb <= -0.22:
+            score -= 1
+            reasons.append({"name": "Пин-бар / Тени", "bias": "PUT", "detail": "Длинная верхняя тень — давление продавцов"})
+        else:
+            reasons.append({"name": "Пин-бар / Тени", "bias": "NEUTRAL", "detail": "Сбалансированное тело свечи"})
+
+        if bb_pct <= 0.12:
+            score += 1
+            reasons.append({"name": "Bollinger Turbo", "bias": "CALL", "detail": "Пробой нижней границы канала"})
+        elif bb_pct >= 0.88:
+            score -= 1
+            reasons.append({"name": "Bollinger Turbo", "bias": "PUT", "detail": "Пробой верхней границы канала"})
+        else:
+            reasons.append({"name": "Bollinger Turbo", "bias": "NEUTRAL", "detail": f"Внутри канала ({bb_pct*100:.0f}%)"})
+
+        turbo_prob = 0.5 + (score / 5.0) * 0.24 + float(np.clip(wick_imb * 0.08, -0.06, 0.06))
+        blended_up = float(np.clip(0.35 * prob_up + 0.65 * turbo_prob, 0.06, 0.94))
+        return blended_up, score, reasons
+
+    if strategy == "trend_sniper":
+        # Strict trend-following pullback strategy
+        score = 0
+        reasons = []
+        if ema9 > ema21 > ema50:
+            score += 2
+            reasons.append({"name": "Веер EMA 9/21/50", "bias": "CALL", "detail": "Чистый восходящий тренд"})
+        elif ema9 < ema21 < ema50:
+            score -= 2
+            reasons.append({"name": "Веер EMA 9/21/50", "bias": "PUT", "detail": "Чистый нисходящий тренд"})
+        elif ema9 > ema21:
+            score += 1
+            reasons.append({"name": "EMA 9/21", "bias": "CALL", "detail": "Локальный рост"})
+        else:
+            score -= 1
+            reasons.append({"name": "EMA 9/21", "bias": "PUT", "detail": "Локальное снижение"})
+
+        if trend_htf == "UP":
+            score += 1
+            reasons.append({"name": "Старший тренд", "bias": "CALL", "detail": "EMA50 > EMA200 — приоритет CALL"})
+        elif trend_htf == "DOWN":
+            score -= 1
+            reasons.append({"name": "Старший тренд", "bias": "PUT", "detail": "EMA50 < EMA200 — приоритет PUT"})
+        else:
+            reasons.append({"name": "Старший тренд", "bias": "NEUTRAL", "detail": "Боковик на старшем ТФ"})
+
+        if macd_hist > 0 and macd_delta >= 0:
+            score += 1
+            reasons.append({"name": "MACD Импульс", "bias": "CALL", "detail": "Ускорение бычьего тренда"})
+        elif macd_hist < 0 and macd_delta <= 0:
+            score -= 1
+            reasons.append({"name": "MACD Импульс", "bias": "PUT", "detail": "Ускорение медвежьего тренда"})
+        else:
+            reasons.append({"name": "MACD Импульс", "bias": "NEUTRAL", "detail": "Коррекция внутри тренда"})
+
+        if ema9_slope > 0:
+            score += 1
+            reasons.append({"name": "Наклон EMA9", "bias": "CALL", "detail": "Угол наклона вверх"})
+        else:
+            score -= 1
+            reasons.append({"name": "Наклон EMA9", "bias": "PUT", "detail": "Угол наклона вниз"})
+
+        score = max(-5, min(5, score))
+        trend_prob = 0.5 + (score / 5.0) * 0.22
+        blended_up = float(np.clip(0.45 * prob_up + 0.55 * trend_prob, 0.06, 0.94))
+        return blended_up, score, reasons
+
+    if strategy == "reversal_bb":
+        # Channel bounce / mean-reversion strategy (Bollinger + RSI + Stochastic + Range position)
+        score = 0
+        reasons = []
+        range_pos = float(latest_closed["range_pos_30"])
+
+        if bb_pct <= 0.18:
+            score += 2
+            reasons.append({"name": "Bollinger %B", "bias": "CALL", "detail": "Цена у нижней границы — точка отскока вверх"})
+        elif bb_pct >= 0.82:
+            score -= 2
+            reasons.append({"name": "Bollinger %B", "bias": "PUT", "detail": "Цена у верхней границы — точка отката вниз"})
+        elif bb_pct < 0.45:
+            score += 1
+            reasons.append({"name": "Bollinger %B", "bias": "CALL", "detail": "Нижняя половина канала"})
+        else:
+            score -= 1
+            reasons.append({"name": "Bollinger %B", "bias": "PUT", "detail": "Верхняя половина канала"})
+
+        if rsi14 <= 35:
+            score += 1
+            reasons.append({"name": f"RSI(14) {rsi14:.1f}", "bias": "CALL", "detail": "Зона перепроданности"})
+        elif rsi14 >= 65:
+            score -= 1
+            reasons.append({"name": f"RSI(14) {rsi14:.1f}", "bias": "PUT", "detail": "Зона перекупленности"})
+        else:
+            reasons.append({"name": f"RSI(14) {rsi14:.1f}", "bias": "NEUTRAL", "detail": "Середина диапазона"})
+
+        if stoch_k < 30 and stoch_k >= stoch_d:
+            score += 1
+            reasons.append({"name": f"Stoch ({stoch_k:.0f})", "bias": "CALL", "detail": "Бычье пересечение внизу"})
+        elif stoch_k > 70 and stoch_k <= stoch_d:
+            score -= 1
+            reasons.append({"name": f"Stoch ({stoch_k:.0f})", "bias": "PUT", "detail": "Медвежье пересечение вверху"})
+        else:
+            reasons.append({"name": f"Stoch ({stoch_k:.0f})", "bias": "NEUTRAL", "detail": "Ожидание экстремума"})
+
+        if range_pos <= 0.20:
+            score += 1
+            reasons.append({"name": "Уровень поддержки", "bias": "CALL", "detail": "Тест 30-свечного минимума"})
+        elif range_pos >= 0.80:
+            score -= 1
+            reasons.append({"name": "Уровень сопротивления", "bias": "PUT", "detail": "Тест 30-свечного максимума"})
+        else:
+            reasons.append({"name": "Диапазон 30 свеч", "bias": "NEUTRAL", "detail": f"Позиция {range_pos*100:.0f}%"})
+
+        score = max(-5, min(5, score))
+        rev_prob = 0.5 + (score / 5.0) * 0.22
+        blended_up = float(np.clip(0.40 * prob_up + 0.60 * rev_prob, 0.06, 0.94))
+        return blended_up, score, reasons
+
+    # Default: "ai_pro" (ML ensemble + 5-indicator confluence + HTF + wick + RSI extreme)
+    htf_bias = 0.08 if trend_htf == "UP" else (-0.08 if trend_htf == "DOWN" else 0.0)
+    wick_bias = float(np.clip(wick_imb * 0.12, -0.10, 0.10))
+    mr_bias = 0.12 if rsi14 <= 28 else (-0.12 if rsi14 >= 72 else 0.0)
+    extra_bias = float(np.clip(htf_bias + wick_bias + mr_bias, -0.22, 0.22))
+    tech_prob = 0.5 + (tech["score"] / 5.0) * 0.16
+    blended_up = float(np.clip(0.58 * prob_up + 0.30 * tech_prob + 0.12 * (0.5 + extra_bias), 0.05, 0.95))
+    return blended_up, tech["score"], tech["reasons"]
+
+
 async def generate_signal(
     pair: str,
     timeframe: str = "1m",
     horizon: int = 3,
     mode: str = "always",
     fresh: bool = False,
+    strategy: str = "ai_pro",
 ) -> dict[str, Any]:
-    """Generate a live trading signal combining trained ML model + technical indicators."""
-    cache_key = (pair, timeframe, horizon, mode)
+    """Generate a live trading signal combining trained ML model + selected strategy."""
+    if strategy not in STRATEGIES:
+        strategy = "ai_pro"
+    cache_key = (pair, timeframe, horizon, f"{mode}:{strategy}")
     now = time.time()
     if not fresh and cache_key in _SIGNAL_CACHE:
         ts, cached = _SIGNAL_CACHE[cache_key]
@@ -390,33 +603,39 @@ async def generate_signal(
             prob_up = float(model.predict_proba(x_latest)[0, 1])
             ml_ready = True
 
-        # Micro-momentum, wick rejection & mean-reversion edge for always-on precision
         ema50 = float(latest_closed["ema50"])
         ema200 = float(latest_closed["ema200"])
         close_closed = float(latest_closed["close"])
         if ema50 > ema200 and close_closed >= ema50:
             trend_htf = "UP"
-            htf_bias = 0.08
         elif ema50 < ema200 and close_closed <= ema50:
             trend_htf = "DOWN"
-            htf_bias = -0.08
         else:
             trend_htf = "FLAT"
-            htf_bias = 0.0
 
-        wick_bias = float(np.clip(float(latest_closed["wick_imbalance"]) * 0.12, -0.10, 0.10))
-        rsi_val = float(latest_closed["rsi_14"])
-        mr_bias = 0.12 if rsi_val <= 28 else (-0.12 if rsi_val >= 72 else 0.0)
-        extra_bias = float(np.clip(htf_bias + wick_bias + mr_bias, -0.22, 0.22))
+        blended_up, strat_score, strat_reasons = _evaluate_strategy(
+            strategy=strategy,
+            feat_df=feat_df,
+            latest_closed=latest_closed,
+            prob_up=prob_up,
+            tech=tech,
+            trend_htf=trend_htf,
+        )
 
         opt_threshold = float(meta.get("opt_threshold", 0.555)) if meta else 0.555
-        direction, confidence = _combine_signal(
-            prob_up,
-            tech["score"],
-            mode=mode,
-            opt_threshold=opt_threshold,
-            extra_bias=extra_bias,
-        )
+        if mode == "strict":
+            th = min(0.62, opt_threshold + 0.015)
+            if blended_up >= th and strat_score >= 1:
+                direction, confidence = "CALL", round(blended_up, 4)
+            elif blended_up <= (1.0 - th) and strat_score <= -1:
+                direction, confidence = "PUT", round(1.0 - blended_up, 4)
+            else:
+                direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
+        else:
+            if blended_up >= 0.5:
+                direction, confidence = "CALL", round(blended_up, 4)
+            else:
+                direction, confidence = "PUT", round(1.0 - blended_up, 4)
 
         # Support / resistance over last 30 candles
         recent_30 = feat_df.tail(30)
@@ -426,14 +645,15 @@ async def generate_signal(
 
         warning = ""
         wait_reason = ""
+        tf_sec = int(TIMEFRAMES[timeframe]["seconds"])
         candle_age = int(time.time()) - int(live_row["time"])
-        max_allowed_age = TIMEFRAMES[timeframe]["minutes"] * 60 * 3 + 180
+        max_allowed_age = max(tf_sec * 3 + 180, 240)
         if candle_age > max_allowed_age:
             warning = "Котировки по этой паре сейчас устарели (рынок Forex закрыт в выходные)."
             if mode == "strict":
                 wait_reason = "Рынок сейчас закрыт. Выбери OTC или Крипту 24/7."
                 direction = "WAIT"
-        elif tech["atr_pct"] < 0.004:
+        elif tech["atr_pct"] < 0.002 and tf_sec >= 60:
             warning = "Низкая волатильность (флэт) — соблюдай риск-менеджмент."
             if mode == "strict" and direction != "WAIT" and confidence < 0.62:
                 direction = "WAIT"
@@ -449,7 +669,7 @@ async def generate_signal(
 
         if direction == "WAIT":
             signal_strength = "WAIT"
-        elif confidence >= 0.59 and abs(tech["score"]) >= 2:
+        elif confidence >= 0.59 and abs(strat_score) >= 2:
             signal_strength = "STRONG"
         elif confidence >= 0.535:
             signal_strength = "MEDIUM"
@@ -457,14 +677,20 @@ async def generate_signal(
             signal_strength = "WEAK"
 
         bias_hint = "CALL" if prob_up >= 0.5 else "PUT"
-        exp_minutes = TIMEFRAMES[timeframe]["minutes"] * horizon
+        exp_seconds = tf_sec * horizon
+        exp_minutes = max(1, round(exp_seconds / 60))
+        exp_label = _format_exp_label(exp_seconds)
 
         return {
             "pair": pair,
             "market": PAIRS[pair]["market"],
             "timeframe": timeframe,
             "horizon": horizon,
+            "strategy": strategy,
+            "strategy_name": STRATEGIES[strategy],
+            "expiration_seconds": exp_seconds,
             "expiration_minutes": exp_minutes,
+            "expiration_label": exp_label,
             "source": source,
             "price": round(float(live_row["close"]), decimals),
             "candle_time": int(live_row["time"]),
@@ -474,12 +700,12 @@ async def generate_signal(
             "confidence": round(confidence * 100, 1),
             "ml_prob_up": round(prob_up * 100, 1),
             "ml_ready": ml_ready,
-            "tech_score": tech["score"],
-            "tech_max": tech["max_score"],
+            "tech_score": strat_score,
+            "tech_max": 5,
             "trend_htf": trend_htf,
             "support": support,
             "resistance": resistance,
-            "indicators": tech["reasons"],
+            "indicators": strat_reasons,
             "metrics_snapshot": {
                 "rsi_14": tech["rsi_14"],
                 "bb_pct": tech["bb_pct"],

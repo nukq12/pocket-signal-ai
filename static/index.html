@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=6" />
+  <link rel="stylesheet" href="/static/style.css?v=7" />
 </head>
 <body>
   <div class="ambient-glow" id="ambient-glow"></div>
@@ -69,8 +69,13 @@
       <section class="card glass compact">
         <div class="control-block">
           <div class="control-head">
-            <span class="control-label">Экспирация (как в Pocket Option)</span>
-            <span class="control-hint" id="tf-hint">ML + теханализ активны ✓</span>
+            <span class="control-label">Экспирация (Pocket Option)</span>
+            <span class="control-hint" id="tf-hint">3 мин · ML активна ✓</span>
+          </div>
+          <div class="exp-grid three" id="exp-presets-sec" style="margin-bottom: 6px;">
+            <button class="exp-btn sec-btn" data-tf="5s" data-h="1" type="button">⚡ 5 сек</button>
+            <button class="exp-btn sec-btn" data-tf="15s" data-h="1" type="button">⚡ 15 сек</button>
+            <button class="exp-btn sec-btn" data-tf="30s" data-h="1" type="button">⚡ 30 сек</button>
           </div>
           <div class="exp-grid six" id="exp-presets">
             <button class="exp-btn" data-tf="1m" data-h="1" type="button">1 мин</button>
@@ -84,8 +89,29 @@
 
         <div class="control-block" style="margin-top: 12px;">
           <div class="control-head">
-            <span class="control-label">Режим стратегии</span>
+            <span class="control-label">Торговая стратегия</span>
           </div>
+          <div class="strat-grid" id="strategy-chips">
+            <button class="strat-btn active" data-strategy="ai_pro" type="button">
+              <span class="strat-title">🧠 AI + Pro</span>
+              <span class="strat-sub">ML + 5 индикаторов</span>
+            </button>
+            <button class="strat-btn" data-strategy="turbo_scalp" type="button">
+              <span class="strat-title">⚡ Турбо Скальп</span>
+              <span class="strat-sub">Лучшая для 5–30 сек</span>
+            </button>
+            <button class="strat-btn" data-strategy="trend_sniper" type="button">
+              <span class="strat-title">📈 Тренд Снайпер</span>
+              <span class="strat-sub">Вход строго по тренду</span>
+            </button>
+            <button class="strat-btn" data-strategy="reversal_bb" type="button">
+              <span class="strat-title">🔄 Отскок BB+RSI</span>
+              <span class="strat-sub">Разворот от границ</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="control-block" style="margin-top: 10px;">
           <div class="mode-segmented two" id="mode-chips">
             <button class="mode-btn active" data-mode="always" type="button">⚡ Всегда сигнал</button>
             <button class="mode-btn" data-mode="strict" type="button">🎯 Только сильные</button>
@@ -448,6 +474,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=6"></script>
+  <script src="/static/app.js?v=7"></script>
 </body>
 </html>

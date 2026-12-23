@@ -137,10 +137,11 @@ async def api_signal(
     tf: str = Query("1m"),
     horizon: int = Query(3, ge=1, le=10),
     mode: str = Query("always"),
+    strategy: str = Query("ai_pro"),
     fresh: bool = Query(False),
 ) -> dict[str, Any]:
     try:
-        return await generate_signal(pair, timeframe=tf, horizon=horizon, mode=mode, fresh=fresh)
+        return await generate_signal(pair, timeframe=tf, horizon=horizon, mode=mode, fresh=fresh, strategy=strategy)
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
@@ -151,6 +152,7 @@ async def api_scan(
     horizon: int = Query(3, ge=1, le=10),
     market: str = Query("all"),
     mode: str = Query("always"),
+    strategy: str = Query("ai_pro"),
 ) -> dict[str, Any]:
     selected_pairs = [
         name
@@ -160,7 +162,7 @@ async def api_scan(
 
     async def _one(p: str) -> dict[str, Any] | None:
         try:
-            return await generate_signal(p, timeframe=tf, horizon=horizon, mode=mode)
+            return await generate_signal(p, timeframe=tf, horizon=horizon, mode=mode, strategy=strategy)
         except Exception:
             return None
 

@@ -561,7 +561,7 @@ class PocketOptionQuoteClient:
                     "asset": symbol,
                     "index": broker_now,
                     "time": broker_now,
-                    "offset": max(limit * period_sec, 10800),
+                    "offset": max(limit * period_sec, 1800 if period_sec < 60 else 10800),
                     "period": period_sec,
                 },
             )

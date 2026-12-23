@@ -249,6 +249,26 @@ def _fetch_yahoo_sync(ticker: str, interval: str, period: str, limit: int) -> pd
     return out
 
 
+def _resample_candles(df: pd.DataFrame, period_sec: int) -> pd.DataFrame:
+    """Aggregate fine-grained (e.g. 1s) OHLCV candles into period_sec candles."""
+    tmp = df.copy()
+    tmp["bucket"] = (tmp["time"].astype(int) // period_sec) * period_sec
+    agg = (
+        tmp.groupby("bucket", as_index=False)
+        .agg(
+            open=("open", "first"),
+            high=("high", "max"),
+            low=("low", "min"),
+            close=("close", "last"),
+            volume=("volume", "sum"),
+        )
+        .rename(columns={"bucket": "time"})
+        .sort_values("time")
+        .reset_index(drop=True)
+    )
+    return agg
+
+
 async def fetch_candles(pair: str, timeframe: str = "1m", limit: int = 300, use_cache: bool = True) -> tuple[pd.DataFrame, str]:
     """Fetch OHLCV candles and return (DataFrame, source_name)."""
     if pair not in PAIRS:
@@ -283,8 +303,16 @@ async def fetch_candles(pair: str, timeframe: str = "1m", limit: int = 300, use_
             )
     elif pair_cfg["market"] == "crypto":
         try:
-            df = await _fetch_binance(pair_cfg["binance"], tf_cfg["binance"], limit)
-            source = "Binance (live)"
+            resample_sec = tf_cfg.get("resample_sec")
+            if resample_sec:
+                # Fetch 1s candles from Binance (up to 1000) and resample to 5s / 15s / 30s
+                need_1s = min(1000, max(limit * resample_sec, 600))
+                raw_1s = await _fetch_binance(pair_cfg["binance"], "1s", need_1s)
+                df = _resample_candles(raw_1s, int(resample_sec)).tail(limit).reset_index(drop=True)
+                source = f"Binance (1s→{timeframe} live)"
+            else:
+                df = await _fetch_binance(pair_cfg["binance"], tf_cfg["binance"], limit)
+                source = "Binance (live)"
         except Exception:
             df = await asyncio.to_thread(
                 _fetch_yahoo_sync,

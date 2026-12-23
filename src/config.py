@@ -221,10 +221,13 @@ PAIRS: dict[str, dict] = {
 }
 
 TIMEFRAMES: dict[str, dict] = {
-    "1m": {"binance": "1m", "twelve": "1min", "yahoo": "1m", "yahoo_period": "2d", "otcharts_tf": 60, "minutes": 1},
-    "3m": {"binance": "3m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "otcharts_tf": 180, "minutes": 3},
-    "5m": {"binance": "5m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "otcharts_tf": 300, "minutes": 5},
-    "15m": {"binance": "15m", "twelve": "15min", "yahoo": "15m", "yahoo_period": "15d", "otcharts_tf": 900, "minutes": 15},
+    "5s": {"binance": "1s", "resample_sec": 5, "twelve": "1min", "yahoo": "1m", "yahoo_period": "1d", "otcharts_tf": 5, "seconds": 5, "minutes": 5 / 60},
+    "15s": {"binance": "1s", "resample_sec": 15, "twelve": "1min", "yahoo": "1m", "yahoo_period": "1d", "otcharts_tf": 15, "seconds": 15, "minutes": 15 / 60},
+    "30s": {"binance": "1s", "resample_sec": 30, "twelve": "1min", "yahoo": "1m", "yahoo_period": "1d", "otcharts_tf": 30, "seconds": 30, "minutes": 0.5},
+    "1m": {"binance": "1m", "twelve": "1min", "yahoo": "1m", "yahoo_period": "2d", "otcharts_tf": 60, "seconds": 60, "minutes": 1},
+    "3m": {"binance": "3m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "otcharts_tf": 180, "seconds": 180, "minutes": 3},
+    "5m": {"binance": "5m", "twelve": "5min", "yahoo": "5m", "yahoo_period": "5d", "otcharts_tf": 300, "seconds": 300, "minutes": 5},
+    "15m": {"binance": "15m", "twelve": "15min", "yahoo": "15m", "yahoo_period": "15d", "otcharts_tf": 900, "seconds": 900, "minutes": 15},
 }
 
 DEFAULT_PAYOUT_RATE: float = 0.85  # Typical 85% payout on Pocket Option

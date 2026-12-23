@@ -362,8 +362,58 @@ body {
   gap: 6px;
 }
 
-.exp-grid.six {
+.exp-grid.six,
+.exp-grid.three {
   grid-template-columns: repeat(3, 1fr);
+}
+
+.exp-btn.sec-btn {
+  border-color: rgba(245, 158, 11, 0.25);
+  color: #fcd34d;
+}
+
+.exp-btn.sec-btn.active {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.3), rgba(234, 88, 12, 0.28));
+  border-color: rgba(251, 191, 36, 0.75);
+  color: #fff;
+  box-shadow: 0 0 14px rgba(245, 158, 11, 0.25);
+}
+
+.strat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.strat-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  background: rgba(6, 9, 19, 0.65);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 10px;
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.strat-btn.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.22), rgba(16, 185, 129, 0.16));
+  border-color: rgba(96, 165, 250, 0.65);
+  box-shadow: 0 0 14px rgba(59, 130, 246, 0.18);
+}
+
+.strat-title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.strat-sub {
+  font-size: 10px;
+  color: var(--muted);
 }
 
 .exp-btn {
