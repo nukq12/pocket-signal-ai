@@ -365,6 +365,24 @@ body {
   line-height: 1.4;
 }
 
+.entry-guard {
+  margin-top: 9px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.entry-guard.ok {
+  background: var(--call-soft);
+  color: #34d399;
+}
+
+.entry-guard.late {
+  background: var(--put-soft);
+  color: #fb7185;
+}
+
 .details-toggle {
   width: 100%;
   margin-top: 10px;

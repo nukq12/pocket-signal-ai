@@ -21,6 +21,7 @@ const state = {
   horizon: 2,
   lastSignal: null,
   countdownTimer: null,
+  guardTimer: null,
   signalCountdown: 0,
   huntActive: false,
   huntTimer: null,
@@ -170,8 +171,47 @@ async function loadChartOnly() {
 function stopHunt() {
   state.huntActive = false;
   clearTimeout(state.huntTimer);
+  clearInterval(state.guardTimer);
   state.huntTimer = null;
+  state.guardTimer = null;
   document.getElementById("btn-get-signal").disabled = false;
+}
+
+function startEntryGuard(sig) {
+  clearInterval(state.guardTimer);
+  const el = document.getElementById("entry-guard");
+  if (!el) return;
+  el.classList.remove("hidden");
+  el.className = "entry-guard ok";
+  el.textContent = "✓ Цена актуальна — можно входить";
+
+  const entry = Number(sig.price);
+  let ticks = 0;
+  state.guardTimer = setInterval(async () => {
+    ticks += 1;
+    if (ticks > 20 || !state.lastSignal || state.lastSignal.pair !== sig.pair) {
+      clearInterval(state.guardTimer);
+      return;
+    }
+    try {
+      const res = await fetch(`/api/candles?pair=${encodeURIComponent(sig.pair)}&tf=${state.tf}&limit=5`);
+      if (!res.ok) return;
+      const c = await res.json();
+      if (!c.candles?.length) return;
+      const nowPrice = Number(c.candles[c.candles.length - 1].close);
+      document.getElementById("active-pair-price").textContent = nowPrice;
+      const movedAway =
+        (sig.direction === "CALL" && nowPrice > entry) ||
+        (sig.direction === "PUT" && nowPrice < entry);
+      if (movedAway) {
+        el.className = "entry-guard late";
+        el.textContent = `⚠️ Цена уже ушла (${nowPrice}) — лучше пропусти вход`;
+      } else {
+        el.className = "entry-guard ok";
+        el.textContent = `✓ Хорошая цена (${nowPrice}) — можно входить`;
+      }
+    } catch (_) {}
+  }, 2000);
 }
 
 function startCountdown(sec = 60) {
@@ -218,6 +258,7 @@ function renderSignal(s) {
   document.getElementById("sig-entry").textContent = s.price;
   document.getElementById("sig-exp").textContent = s.expiration_label || `${s.expiration_minutes} мин`;
   startCountdown(s.expiration_seconds && s.expiration_seconds < 60 ? s.expiration_seconds : 60);
+  startEntryGuard(s);
 
   // Crisp 1-line summary of active triggers
   const activeInds = (s.indicators || []).filter((i) => i.bias === s.direction).map((i) => i.name);

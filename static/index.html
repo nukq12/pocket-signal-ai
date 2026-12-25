@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=13" />
+  <link rel="stylesheet" href="/static/style.css?v=16" />
 </head>
 <body>
   <div class="app-shell">
@@ -100,10 +100,12 @@
           <div class="sig-meta-line">
             <span>Вход <strong id="sig-entry">—</strong></span>
             <span>·</span>
-            <span id="sig-exp">2 мин</span>
+            <span id="sig-exp">30 сек</span>
             <span>·</span>
-            <span class="sig-timer" id="sig-timer">⏱ 0:59</span>
+            <span class="sig-timer" id="sig-timer">⏱ 0:30</span>
           </div>
+
+          <div class="entry-guard ok hidden" id="entry-guard">✓ Хорошая цена — можно входить</div>
 
           <div class="sig-reason" id="sig-reason">—</div>
 
@@ -170,6 +172,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=15"></script>
+  <script src="/static/app.js?v=16"></script>
 </body>
 </html>
