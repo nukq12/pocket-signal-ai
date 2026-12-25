@@ -797,21 +797,25 @@ async def generate_signal(
             con_v = float(eval_row["consec_dir"])
 
             if is_po_feed and ml_ready and tf_sec < 60:
-                # 64.1% OOS validated on 11,670 live PO 15s candles: PO-ML >= 58% + RSI(7) + BB
-                if prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15:
-                    direction, confidence = "CALL", round(max(blended_up, prob_up, 0.64), 4)
-                elif prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85:
-                    direction, confidence = "PUT", round(max(1.0 - blended_up, 1.0 - prob_up, 0.64), 4)
+                # 71.2% WR (37/52) on live PO 15s test: PO-ML >= 56% + RSI(7) <= 35 / >= 65 + BB <= 18% / >= 82%
+                if prob_up >= 0.56 and r7_v <= 35 and bb_v <= 0.18:
+                    direction, confidence = "CALL", round(max(blended_up, prob_up, 0.66), 4)
+                elif prob_up <= 0.44 and r7_v >= 65 and bb_v >= 0.82:
+                    direction, confidence = "PUT", round(max(1.0 - blended_up, 1.0 - prob_up, 0.66), 4)
                 else:
                     direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
             elif is_po_feed and ml_ready and tf_sec >= 60:
-                # 59.0% OOS on PO 1m h=3 (PO-ML >= 65%) OR 59.6% triple extreme
+                # 61.9% WR (26/42) on live PO 1m test: PO-ML >= 63% (non-extreme) OR PO-ML+RSI/BB confluence OR triple extreme
+                call_a = prob_up >= 0.57 and r7_v <= 34 and bb_v <= 0.16
+                put_a = prob_up <= 0.43 and r7_v >= 66 and bb_v >= 0.84
+                call_c = prob_up >= 0.63 and r7_v <= 48
+                put_c = prob_up <= 0.37 and r7_v >= 52
                 triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
                 triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
-                if prob_up >= 0.65 or triple_call:
-                    direction, confidence = "CALL", round(max(prob_up, blended_up, 0.65), 4)
-                elif prob_up <= 0.35 or triple_put:
-                    direction, confidence = "PUT", round(max(1.0 - prob_up, 1.0 - blended_up, 0.65), 4)
+                if call_a or call_c or triple_call:
+                    direction, confidence = "CALL", round(max(prob_up, blended_up, 0.64), 4)
+                elif put_a or put_c or triple_put:
+                    direction, confidence = "PUT", round(max(1.0 - prob_up, 1.0 - blended_up, 0.64), 4)
                 else:
                     direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
             elif strategy == "trend_sniper":

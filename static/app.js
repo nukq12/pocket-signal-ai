@@ -342,10 +342,10 @@ async function startSniperHunt() {
 
       if (!state.huntActive) return;
 
-      // 2. If searching all pairs, scan top 20 open high-payout pairs (skipping pairs on 3-min cooldown)
+      // 2. If searching all pairs, scan top 45 open high-payout pairs across all markets (skipping pairs on 3-min cooldown)
       if (searchAll) {
         const scanRes = await fetch(
-          `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=${market}&mode=strict&strategy=${strategy}&fresh=true`
+          `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=all&mode=strict&strategy=${strategy}&fresh=true`
         );
         if (scanRes.ok) {
           const data = await scanRes.json();
