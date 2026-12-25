@@ -526,60 +526,64 @@ def _evaluate_strategy(
         return blended_up, score, reasons
 
     if strategy == "trend_sniper":
-        # Trend pullback strategy: NEVER chase spikes — buy dips in uptrend, sell rallies in downtrend
+        # Clean trend-following strategy: ALWAYS aligns with visible price direction (EMA9/21/50 + MACD + healthy RSI)
         score = 0
         raw_edge = 0.0
         reasons = []
+        ema50 = float(row["ema50"])
+        ema9_slope = float(row["ema9_slope"])
+        macd_hist = float(row["macd_hist"])
+        macd_delta = float(row["macd_hist_delta"])
 
-        if ema9 > ema21 and rsi7 < 45:
+        if ema9 > ema21 > ema50 and float(row["close"]) > ema9:
             score += 2
             raw_edge += 0.14
-            reasons.append({"name": "Откат в аптренде", "bias": "CALL", "detail": "EMA9 > EMA21 + просадка RSI(7) — идеальный вход вверх"})
-        elif ema9 < ema21 and rsi7 > 55:
+            reasons.append({"name": "Тренд EMA 9/21/50", "bias": "CALL", "detail": "Чёткий восходящий тренд"})
+        elif ema9 < ema21 < ema50 and float(row["close"]) < ema9:
             score -= 2
             raw_edge -= 0.14
-            reasons.append({"name": "Откат в даунтренде", "bias": "PUT", "detail": "EMA9 < EMA21 + отскок RSI(7) — идеальный вход вниз"})
+            reasons.append({"name": "Тренд EMA 9/21/50", "bias": "PUT", "detail": "Чёткий нисходящий тренд"})
         elif ema9 > ema21:
             score += 1
-            raw_edge += 0.04
-            reasons.append({"name": "Тренд EMA 9/21", "bias": "CALL", "detail": "Восходящий тренд"})
+            raw_edge += 0.05
+            reasons.append({"name": "EMA 9/21", "bias": "CALL", "detail": "Локальный рост"})
         else:
             score -= 1
-            raw_edge -= 0.04
-            reasons.append({"name": "Тренд EMA 9/21", "bias": "PUT", "detail": "Нисходящий тренд"})
+            raw_edge -= 0.05
+            reasons.append({"name": "EMA 9/21", "bias": "PUT", "detail": "Локальное падение"})
 
-        if rsi7 <= 30:
+        if macd_hist > 0 and macd_delta > 0:
             score += 1
-            raw_edge += 0.11
-            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "CALL", "detail": "Глубокий откат вниз — точка разворота вверх"})
-        elif rsi7 >= 70:
+            raw_edge += 0.08
+            reasons.append({"name": "MACD Импульс", "bias": "CALL", "detail": "Ускорение роста"})
+        elif macd_hist < 0 and macd_delta < 0:
             score -= 1
-            raw_edge -= 0.11
-            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "PUT", "detail": "Глубокий перегрев вверх — точка разворота вниз"})
+            raw_edge -= 0.08
+            reasons.append({"name": "MACD Импульс", "bias": "PUT", "detail": "Ускорение падения"})
         else:
-            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "NEUTRAL", "detail": "Умеренная зона"})
+            reasons.append({"name": "MACD Импульс", "bias": "NEUTRAL", "detail": "Без ускорения"})
 
-        if consec <= -3:
+        if ema9_slope > 0 and 52 <= rsi7 <= 72:
             score += 1
-            raw_edge += 0.10
-            reasons.append({"name": "Серия отката", "bias": "CALL", "detail": "3+ красных свечи — ждём зелёную"})
-        elif consec >= 3:
+            raw_edge += 0.08
+            reasons.append({"name": f"Импульс RSI(7) {rsi7:.0f}", "bias": "CALL", "detail": "Здоровый рост без перегрева"})
+        elif ema9_slope < 0 and 28 <= rsi7 <= 48:
             score -= 1
-            raw_edge -= 0.10
-            reasons.append({"name": "Серия отката", "bias": "PUT", "detail": "3+ зелёных свечи — ждём красную"})
+            raw_edge -= 0.08
+            reasons.append({"name": f"Импульс RSI(7) {rsi7:.0f}", "bias": "PUT", "detail": "Здоровое падение без перегрева"})
         else:
-            reasons.append({"name": "Серия свечей", "bias": "NEUTRAL", "detail": "Без перегрева"})
+            reasons.append({"name": f"RSI(7) {rsi7:.0f}", "bias": "NEUTRAL", "detail": "Перегрев или флэт"})
 
         if trend_htf == "UP":
             score += 1
-            raw_edge += 0.05
+            raw_edge += 0.06
             reasons.append({"name": "Старший тренд", "bias": "CALL", "detail": "EMA50 > EMA200"})
         elif trend_htf == "DOWN":
             score -= 1
-            raw_edge -= 0.05
+            raw_edge -= 0.06
             reasons.append({"name": "Старший тренд", "bias": "PUT", "detail": "EMA50 < EMA200"})
         else:
-            reasons.append({"name": "Старший тренд", "bias": "NEUTRAL", "detail": "Флэт"})
+            reasons.append({"name": "Старший тренд", "bias": "NEUTRAL", "detail": "Боковик"})
 
         score = max(-5, min(5, score))
         blended_up = float(np.clip(0.5 + raw_edge, 0.08, 0.92))
@@ -746,20 +750,27 @@ async def generate_signal(
         )
 
         if mode == "strict":
-            # Multi-day out-of-sample validated Sniper filter across 8,776 live PO OTC candles:
-            # 4+ consecutive candles + RSI(7) <= 25 / >= 75 + Bollinger %B <= 8% / >= 92%
-            # Consistent #1 performer on both 30s (58.9% WR, 53/90) and 2m (59.6% WR, 53/89) at 92% payout
-            r7_v = float(eval_row["rsi_7"])
-            bb_v = float(eval_row["bb_pct"])
-            con_v = float(eval_row["consec_dir"])
-            triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
-            triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
-            if triple_call:
-                direction, confidence = "CALL", round(max(blended_up, 0.72), 4)
-            elif triple_put:
-                direction, confidence = "PUT", round(max(1.0 - blended_up, 0.72), 4)
+            if strategy == "trend_sniper":
+                # Trend-following strict filter: require clean aligned trend (score >= 4)
+                if strat_score >= 4 and blended_up >= 0.72:
+                    direction, confidence = "CALL", round(blended_up, 4)
+                elif strat_score <= -4 and blended_up <= 0.28:
+                    direction, confidence = "PUT", round(1.0 - blended_up, 4)
+                else:
+                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
             else:
-                direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
+                # Reversal strict filter: 4+ consecutive candles + RSI(7) <= 25/>= 75 + Bollinger <= 8%/>= 92%
+                r7_v = float(eval_row["rsi_7"])
+                bb_v = float(eval_row["bb_pct"])
+                con_v = float(eval_row["consec_dir"])
+                triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
+                triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
+                if triple_call:
+                    direction, confidence = "CALL", round(max(blended_up, 0.72), 4)
+                elif triple_put:
+                    direction, confidence = "PUT", round(max(1.0 - blended_up, 0.72), 4)
+                else:
+                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
         else:
             if blended_up >= 0.5:
                 direction, confidence = "CALL", round(blended_up, 4)

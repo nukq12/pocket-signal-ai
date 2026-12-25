@@ -51,6 +51,12 @@
           <button class="exp-pill" data-tf="1m" data-h="5" type="button">5м</button>
         </div>
 
+        <!-- Minimal 2-Style Switch: Trend vs Reversal -->
+        <div class="seg-bar" id="style-switch" style="grid-template-columns: 1fr 1fr;">
+          <button class="seg-btn active" data-style="trend" type="button">📈 По тренду</button>
+          <button class="seg-btn" data-style="reversal" type="button">🔄 На откат</button>
+        </div>
+
         <!-- Primary Action Button -->
         <button class="btn-main" id="btn-get-signal" type="button">
           ⚡ Найти точный сигнал
@@ -172,6 +178,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=16"></script>
+  <script src="/static/app.js?v=17"></script>
 </body>
 </html>

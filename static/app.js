@@ -19,6 +19,7 @@ const state = {
   pair: "EUR/USD OTC",
   tf: "15s",
   horizon: 2,
+  style: "trend", // "trend" (По тренду) or "reversal" (На откат)
   lastSignal: null,
   countdownTimer: null,
   guardTimer: null,
@@ -194,7 +195,7 @@ function startEntryGuard(sig) {
       return;
     }
     try {
-      const res = await fetch(`/api/candles?pair=${encodeURIComponent(sig.pair)}&tf=${state.tf}&limit=5`);
+      const res = await fetch(`/api/candles?pair=${encodeURIComponent(sig.pair)}&tf=${state.tf}&limit=40`);
       if (!res.ok) return;
       const c = await res.json();
       if (!c.candles?.length) return;
@@ -287,7 +288,7 @@ async function startSniperHunt() {
   state.huntAttempt = 0;
 
   const searchAll = document.getElementById("chk-all-pairs").checked;
-  const strategy = state.tf.endsWith("s") ? "turbo_scalp" : "ai_pro";
+  const strategy = state.style === "trend" ? "trend_sniper" : (state.tf.endsWith("s") ? "turbo_scalp" : "ai_pro");
 
   const btn = document.getElementById("btn-get-signal");
   btn.disabled = true;
@@ -580,6 +581,16 @@ function bindEvents() {
       document.querySelectorAll("#exp-presets .exp-pill").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       loadChartOnly();
+    });
+  });
+
+  document.querySelectorAll("#style-switch .seg-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      haptic("light");
+      stopHunt();
+      state.style = btn.dataset.style;
+      document.querySelectorAll("#style-switch .seg-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
     });
   });
 
