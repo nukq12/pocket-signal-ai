@@ -660,8 +660,8 @@ class PocketOptionQuoteClient:
         key = (symbol, period_sec)
         existing = self._candles.get(key, {})
 
-        # Request history if we don't have enough candles yet
-        if len(existing) < min(limit, 80) or self._subscribed.get(symbol) != period_sec:
+        # Request history if we don't have enough candles yet (or subscribe in background if already warm)
+        if len(existing) < min(limit, 50):
             ev = asyncio.Event()
             self._history_events[key] = ev
             self._subscribed[symbol] = period_sec
@@ -679,9 +679,13 @@ class PocketOptionQuoteClient:
                 },
             )
             try:
-                await asyncio.wait_for(ev.wait(), timeout=6.0)
+                await asyncio.wait_for(ev.wait(), timeout=3.5)
             except asyncio.TimeoutError:
                 pass
+        elif self._subscribed.get(symbol) != period_sec:
+            self._subscribed[symbol] = period_sec
+            await self._emit("subfor", symbol)
+            await self._emit("changeSymbol", {"asset": symbol, "period": period_sec})
 
         bucket_map = self._candles.get(key, {})
         if len(bucket_map) < 20:

@@ -36,8 +36,11 @@ app.add_middleware(
 @app.on_event("startup")
 async def _startup() -> None:
     init_db()
-    # Preload default model once at startup so /api/health and first signal are instant
+    # Preload default & PO-native ML models once at startup so first scan is fast
     load_model("1m", 3)
+    from .ml_model import load_po_model
+    load_po_model("15s")
+    load_po_model("1m")
     # Connect to Pocket Option WebSocket if SSID was previously saved or set in .env
     await po_client.start_from_saved()
 

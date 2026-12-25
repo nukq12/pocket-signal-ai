@@ -28,7 +28,7 @@ from .pocket_ws import po_client
 _MODEL_CACHE: dict[str, dict[str, Any]] = {}
 _SIGNAL_CACHE: dict[tuple[str, str, int, str], tuple[float, dict[str, Any]]] = {}
 _SIGNAL_CACHE_TTL = 10.0
-_INFER_SEM = asyncio.Semaphore(2)
+_INFER_SEM = asyncio.Semaphore(6)
 
 
 def _model_path(timeframe: str, horizon: int) -> Path:
