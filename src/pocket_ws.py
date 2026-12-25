@@ -142,6 +142,8 @@ class PocketOptionQuoteClient:
         self._req_counter: int = 0
         self._pending_orders: dict[int, asyncio.Future[dict[str, Any]]] = {}
         self._oldest_order_fut: asyncio.Future[dict[str, Any]] | None = None
+        self._closed_deals: list[dict[str, Any]] = []
+        self._seen_deal_ids: set[str] = set()
 
     def status(self) -> dict[str, Any]:
         open_cnt = sum(1 for a in self._assets if a.get("is_open"))
@@ -155,6 +157,7 @@ class PocketOptionQuoteClient:
             "error": self._last_error,
             "symbols_cached": len({sym for sym, _ in self._candles.keys()}),
             "open_assets": open_cnt,
+            "recent_deals": self._closed_deals[:6],
         }
 
     def get_open_assets(self) -> list[dict[str, Any]]:
@@ -418,6 +421,34 @@ class PocketOptionQuoteClient:
 
         if event == "sid" and not self._authenticated and self._auth_payload:
             await self._emit("auth", self._auth_payload)
+            return
+
+        if event in ("successcloseOrder", "updateClosedDeals"):
+            deals = payload if isinstance(payload, list) else (payload.get("deals") if isinstance(payload, dict) else [])
+            if isinstance(deals, list):
+                for d in deals:
+                    if not isinstance(d, dict):
+                        continue
+                    did = str(d.get("id") or "")
+                    if not did or did in self._seen_deal_ids:
+                        continue
+                    self._seen_deal_ids.add(did)
+                    try:
+                        profit = float(d.get("profit", 0.0))
+                        amount = float(d.get("amount", 0.0))
+                        self._closed_deals.insert(
+                            0,
+                            {
+                                "id": did,
+                                "asset": str(d.get("asset") or ""),
+                                "profit": round(profit, 2),
+                                "amount": round(amount, 2),
+                                "won": profit > 0,
+                            },
+                        )
+                    except Exception:
+                        continue
+                self._closed_deals = self._closed_deals[:20]
             return
 
         if event == "updateAssets" and isinstance(payload, list):

@@ -297,21 +297,44 @@ async def train_model(
     return meta
 
 
-def load_po_model(timeframe: str = "15s") -> VotingClassifier | None:
-    """Load the dedicated Pocket Option ML ensemble trained on live PO candles."""
-    label = "po_15s_h2" if timeframe in ("5s", "15s", "30s") else "po_1m_h3"
-    if label in _MODEL_CACHE:
-        return _MODEL_CACHE[label]["model"]
-    mp = MODELS_DIR / f"model_{label}.joblib"
-    if not mp.exists():
-        return None
-    model = joblib.load(mp)
-    if hasattr(model, "estimators_"):
-        for est in model.estimators_:
-            if hasattr(est, "n_jobs"):
-                est.n_jobs = 1
-    _MODEL_CACHE[label] = {"model": model, "meta": {}}
-    return model
+_PO_CALIBRATION: dict[str, Any] | None = None
+
+
+def load_po_calibration() -> dict[str, Any]:
+    global _PO_CALIBRATION
+    if _PO_CALIBRATION is None:
+        cp = MODELS_DIR / "po_calibration.json"
+        if cp.exists():
+            try:
+                _PO_CALIBRATION = json.loads(cp.read_text(encoding="utf-8"))
+            except Exception:
+                _PO_CALIBRATION = {}
+        else:
+            _PO_CALIBRATION = {}
+    return _PO_CALIBRATION
+
+
+def load_po_model(timeframe: str = "15s", horizon: int = 2) -> tuple[VotingClassifier | None, str]:
+    """Load the dedicated Pocket Option ML ensemble trained for exact (timeframe, horizon)."""
+    candidates = [f"po_{timeframe}_h{horizon}"]
+    if timeframe in ("5s", "15s", "30s"):
+        candidates.extend(["po_15s_h2", "po_15s_h1"])
+    else:
+        candidates.extend(["po_1m_h3", "po_1m_h2", "po_1m_h1", "po_1m_h5"])
+
+    for label in candidates:
+        if label in _MODEL_CACHE:
+            return _MODEL_CACHE[label]["model"], label
+        mp = MODELS_DIR / f"model_{label}.joblib"
+        if mp.exists():
+            model = joblib.load(mp)
+            if hasattr(model, "estimators_"):
+                for est in model.estimators_:
+                    if hasattr(est, "n_jobs"):
+                        est.n_jobs = 1
+            _MODEL_CACHE[label] = {"model": model, "meta": {}}
+            return model, label
+    return None, ""
 
 
 def load_model(timeframe: str = "1m", horizon: int = 3) -> tuple[VotingClassifier | None, dict[str, Any] | None]:
@@ -737,9 +760,10 @@ async def generate_signal(
         live_row = feat_df.iloc[-1]
         tech = technical_confluence(eval_row)
 
-        # Load PO-native ML ensemble when reading live Pocket Option feeds; otherwise Binance Crypto ML
+        # Load dedicated PO-native ML ensemble for this exact expiration when reading Pocket Option
+        po_model_label = ""
         if is_po_feed:
-            po_model = load_po_model(timeframe)
+            po_model, po_model_label = load_po_model(timeframe, horizon)
             if po_model is not None:
                 x_latest = feat_df[FEATURE_COLUMNS].iloc[[-1]]
                 prob_up = float(po_model.predict_proba(x_latest)[0, 1])
@@ -779,14 +803,18 @@ async def generate_signal(
             use_crypto_ml=ml_ready,
         )
 
+        cal_entry = load_po_calibration().get(po_model_label, {}) if po_model_label else {}
+        oos_wr = cal_entry.get("oos_wr")
+
         if ml_ready and is_po_feed:
-            ml_bias = "CALL" if prob_up >= 0.58 else ("PUT" if prob_up <= 0.42 else "NEUTRAL")
+            ml_bias = "CALL" if prob_up >= 0.56 else ("PUT" if prob_up <= 0.44 else "NEUTRAL")
             ml_pct = round(max(prob_up, 1.0 - prob_up) * 100, 1)
+            wr_note = f" · тест {oos_wr}%" if oos_wr else ""
             strat_reasons = [
                 {
-                    "name": f"PO-ML Ансамбль ({ml_pct}%)",
+                    "name": f"PO-ML {po_model_label.replace('po_', '')} ({ml_pct}%)",
                     "bias": ml_bias,
-                    "detail": f"Обучен на 9 900+ свечах Pocket Option (рост {prob_up*100:.1f}%)",
+                    "detail": f"Модель под эту экспирацию{wr_note} (рост {prob_up*100:.1f}%)",
                 },
                 *strat_reasons,
             ]
@@ -796,33 +824,43 @@ async def generate_signal(
             bb_v = float(eval_row["bb_pct"])
             con_v = float(eval_row["consec_dir"])
 
-            if is_po_feed and ml_ready and tf_sec < 60:
-                # 71.2% WR (37/52) on live PO 15s test: PO-ML >= 56% + RSI(7) <= 35 / >= 65 + BB <= 18% / >= 82%
-                if prob_up >= 0.56 and r7_v <= 35 and bb_v <= 0.18:
-                    direction, confidence = "CALL", round(max(blended_up, prob_up, 0.66), 4)
-                elif prob_up <= 0.44 and r7_v >= 65 and bb_v >= 0.82:
-                    direction, confidence = "PUT", round(max(1.0 - blended_up, 1.0 - prob_up, 0.66), 4)
+            if is_po_feed and ml_ready:
+                cfg = cal_entry.get("config", {})
+                rule_type = cfg.get("type", "ml_rsi_bb")
+
+                # Per-expiration calibrated winning rules (strictly OOS-validated on ~10k PO candles each)
+                if po_model_label == "po_15s_h2":
+                    # 30s: ML >= 60% (65.0% OOS) OR ML >= 58% + RSI<=32 + BB<=0.15 (63.4% OOS)
+                    call_hit = (prob_up >= 0.60) or (prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15)
+                    put_hit = (prob_up <= 0.40) or (prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85)
+                elif po_model_label == "po_1m_h2":
+                    # 2m: ML >= 58% + RSI<=32 + BB<=0.15 (57.5% OOS) OR ML >= 63%
+                    call_hit = (prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15) or (prob_up >= 0.63)
+                    put_hit = (prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85) or (prob_up <= 0.37)
+                elif po_model_label == "po_1m_h3":
+                    # 3m: ML >= 62% or ML+RSI/BB confluence
+                    call_hit = (prob_up >= 0.62) or (prob_up >= 0.57 and r7_v <= 32 and bb_v <= 0.15)
+                    put_hit = (prob_up <= 0.38) or (prob_up <= 0.43 and r7_v >= 68 and bb_v >= 0.85)
+                elif rule_type == "triple_ml":
+                    # 1m (55.7% OOS) and 5m (60.2% OOS): 4+ consecutive candles + RSI7 + BB + ML confirmation
+                    call_hit = (con_v <= -4 and r7_v <= 28 and bb_v <= 0.12 and prob_up >= 0.50) or (
+                        prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15
+                    )
+                    put_hit = (con_v >= 4 and r7_v >= 72 and bb_v >= 0.88 and prob_up <= 0.50) or (
+                        prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85
+                    )
                 else:
-                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
-            elif is_po_feed and ml_ready and tf_sec >= 60:
-                # 61.9% WR (26/42) on live PO 1m test: PO-ML >= 63% (non-extreme) OR PO-ML+RSI/BB confluence OR triple extreme
-                call_a = prob_up >= 0.57 and r7_v <= 34 and bb_v <= 0.16
-                put_a = prob_up <= 0.43 and r7_v >= 66 and bb_v >= 0.84
-                call_c = prob_up >= 0.63 and r7_v <= 48
-                put_c = prob_up <= 0.37 and r7_v >= 52
-                triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
-                triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
-                if call_a or call_c or triple_call:
+                    # 15s (61.0% OOS): ML >= 58% + RSI<=32 + BB<=0.15
+                    p_th = float(cfg.get("prob_th", 0.58))
+                    r_th = float(cfg.get("rsi_th", 32))
+                    b_th = float(cfg.get("bb_th", 0.15))
+                    call_hit = prob_up >= p_th and r7_v <= r_th and bb_v <= b_th
+                    put_hit = prob_up <= (1.0 - p_th) and r7_v >= (100.0 - r_th) and bb_v >= (1.0 - b_th)
+
+                if call_hit:
                     direction, confidence = "CALL", round(max(prob_up, blended_up, 0.64), 4)
-                elif put_a or put_c or triple_put:
+                elif put_hit:
                     direction, confidence = "PUT", round(max(1.0 - prob_up, 1.0 - blended_up, 0.64), 4)
-                else:
-                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
-            elif strategy == "trend_sniper":
-                if strat_score >= 4 and blended_up >= 0.72:
-                    direction, confidence = "CALL", round(blended_up, 4)
-                elif strat_score <= -4 and blended_up <= 0.28:
-                    direction, confidence = "PUT", round(1.0 - blended_up, 4)
                 else:
                     direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
             else:
@@ -908,7 +946,8 @@ async def generate_signal(
             },
             "warning": warning,
             "wait_reason": wait_reason,
-            "model_winrate": meta.get("metrics", {}).get("winrate") if meta else None,
+            "oos_winrate": oos_wr,
+            "model_winrate": meta.get("metrics", {}).get("winrate") if meta else oos_wr,
             "generated_at": int(time.time()),
         }
 

@@ -21,6 +21,7 @@ const state = {
   pair: "EUR/USD OTC",
   tf: "15s",
   horizon: 2,
+  stake: Number(localStorage.getItem("po_stake") || 10),
   lastSignal: null,
   countdownTimer: null,
   guardTimer: null,
@@ -259,6 +260,15 @@ function renderSignal(s) {
 
   document.getElementById("sig-entry").textContent = s.price;
   document.getElementById("sig-exp").textContent = s.expiration_label || `${s.expiration_minutes} мин`;
+  const oosEl = document.getElementById("sig-oos-badge");
+  if (oosEl) {
+    if (s.oos_winrate) {
+      oosEl.textContent = `Тест: ${s.oos_winrate}%`;
+      oosEl.classList.remove("hidden");
+    } else {
+      oosEl.classList.add("hidden");
+    }
+  }
   startCountdown(s.expiration_seconds && s.expiration_seconds < 60 ? s.expiration_seconds : 60);
   startEntryGuard(s);
 
@@ -267,7 +277,7 @@ function renderSignal(s) {
     if (state.poAuthenticated && state.poMode === "demo") {
       btnDemo.classList.remove("hidden");
       btnDemo.disabled = false;
-      btnDemo.textContent = `⚡ Открыть Демо $10 (${s.direction}) в PO`;
+      btnDemo.textContent = `⚡ Открыть Демо $${state.stake} (${s.direction}) в PO`;
     } else {
       btnDemo.classList.add("hidden");
     }
@@ -537,12 +547,28 @@ async function loadDemoTrades() {
   } catch (_) {}
 }
 
+function setStake(val) {
+  const num = Math.max(1, Math.min(1000, Math.round(Number(val) || 10)));
+  state.stake = num;
+  try { localStorage.setItem("po_stake", String(num)); } catch (_) {}
+  const inp = document.getElementById("stake-input");
+  if (inp && Number(inp.value) !== num) inp.value = String(num);
+  document.querySelectorAll("#stake-chips .stake-chip").forEach((b) => {
+    b.classList.toggle("active", Number(b.dataset.stake) === num);
+  });
+  const btnDemo = document.getElementById("btn-po-demo-bet");
+  if (btnDemo && state.lastSignal && !btnDemo.disabled) {
+    btnDemo.textContent = `⚡ Открыть Демо $${num} (${state.lastSignal.direction}) в PO`;
+  }
+}
+
 async function placePoDemoBet() {
   const s = state.lastSignal;
   if (!s) return;
+  const stake = state.stake;
   const btn = document.getElementById("btn-po-demo-bet");
   btn.disabled = true;
-  btn.textContent = "⏳ Отправляю в Pocket Option...";
+  btn.textContent = `⏳ Ставлю $${stake} в Pocket Option...`;
   try {
     const res = await fetch("/api/po/demo_order", {
       method: "POST",
@@ -550,19 +576,21 @@ async function placePoDemoBet() {
       body: JSON.stringify({
         pair: s.pair,
         direction: s.direction,
-        amount: 10,
+        amount: stake,
         duration_seconds: s.expiration_seconds || 30,
       }),
     });
     const data = await res.json();
     if (!res.ok) throw new Error(data.detail || "Ошибка сделки");
-    btn.textContent = `✓ Открыто @ ${data.open_price || s.price}`;
-    showToast(`✓ Демо $10 (${s.pair} ${s.direction}) открыта!`);
+    btn.textContent = `✓ $${stake} открыта @ ${data.open_price || s.price}`;
+    showToast(`✓ Демо $${stake} (${s.pair} ${s.direction}) открыта!`);
     hapticNotify("success");
+    const expWaitMs = ((s.expiration_seconds || 30) + 2) * 1000;
     setTimeout(refreshPoStatus, 1000);
+    setTimeout(refreshPoStatus, expWaitMs);
   } catch (e) {
     btn.disabled = false;
-    btn.textContent = `⚡ Открыть Демо $10 (${s.direction}) в PO`;
+    btn.textContent = `⚡ Открыть Демо $${stake} (${s.direction}) в PO`;
     showToast(e.message);
     hapticNotify("error");
   }
@@ -579,6 +607,7 @@ async function refreshPoStatus() {
     const txt = document.getElementById("po-pill-text");
     const dot = document.getElementById("brand-dot");
     const box = document.getElementById("ssid-status-box");
+    const dealsStrip = document.getElementById("deals-strip");
     if (st.authenticated) {
       pill.classList.add("connected");
       dot.classList.add("ok");
@@ -586,6 +615,13 @@ async function refreshPoStatus() {
       txt.textContent = `PO ${st.mode.toUpperCase()}${balStr}`;
       box.className = "ssid-status ok";
       box.textContent = `🟢 Подключено (${st.mode.toUpperCase()}${balStr}) · ${st.open_assets || 0} открытых активов`;
+      if (dealsStrip && Array.isArray(st.recent_deals) && st.recent_deals.length) {
+        dealsStrip.classList.remove("hidden");
+        dealsStrip.innerHTML = st.recent_deals
+          .slice(0, 4)
+          .map((d) => `<span class="deal-chip ${d.won ? "win" : "loss"}">${d.won ? "+" : ""}$${d.profit}</span>`)
+          .join("");
+      }
     } else {
       pill.classList.remove("connected");
       dot.classList.remove("ok");
@@ -635,6 +671,18 @@ function bindEvents() {
 
   document.getElementById("btn-get-signal").addEventListener("click", startSniperHunt);
   document.getElementById("btn-po-demo-bet").addEventListener("click", placePoDemoBet);
+
+  // Stake selector
+  setStake(state.stake);
+  document.querySelectorAll("#stake-chips .stake-chip").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      haptic("light");
+      setStake(btn.dataset.stake);
+    });
+  });
+  document.getElementById("stake-input").addEventListener("change", (e) => {
+    setStake(e.target.value);
+  });
   document.getElementById("btn-stop-hunt").addEventListener("click", () => {
     stopHunt();
     document.getElementById("signal-card").classList.add("hidden");

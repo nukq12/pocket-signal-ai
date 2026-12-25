@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=18" />
+  <link rel="stylesheet" href="/static/style.css?v=20" />
 </head>
 <body>
   <div class="app-shell">
@@ -49,6 +49,22 @@
           <button class="exp-pill" data-tf="1m" data-h="2" type="button">2м</button>
           <button class="exp-pill" data-tf="1m" data-h="3" type="button">3м</button>
           <button class="exp-pill" data-tf="1m" data-h="5" type="button">5м</button>
+        </div>
+
+        <!-- Clean Stake Price Selector -->
+        <div class="stake-bar">
+          <span class="stake-lbl">Ставка</span>
+          <div class="stake-chips" id="stake-chips">
+            <button class="stake-chip" data-stake="1" type="button">$1</button>
+            <button class="stake-chip" data-stake="5" type="button">$5</button>
+            <button class="stake-chip active" data-stake="10" type="button">$10</button>
+            <button class="stake-chip" data-stake="25" type="button">$25</button>
+            <button class="stake-chip" data-stake="50" type="button">$50</button>
+          </div>
+          <div class="stake-custom">
+            <span>$</span>
+            <input type="number" id="stake-input" min="1" max="1000" step="1" value="10" inputmode="numeric" />
+          </div>
         </div>
 
         <!-- Primary Action Button -->
@@ -106,6 +122,7 @@
             <span id="sig-exp">30 сек</span>
             <span>·</span>
             <span class="sig-timer" id="sig-timer">⏱ 0:30</span>
+            <span id="sig-oos-badge" class="oos-badge hidden"></span>
           </div>
 
           <div class="entry-guard ok hidden" id="entry-guard">✓ Хорошая цена — можно входить</div>
@@ -113,6 +130,8 @@
           <button class="btn-demo-exec hidden" id="btn-po-demo-bet" type="button">
             ⚡ Открыть Демо-сделку $10 в PO (без задержки)
           </button>
+
+          <div class="deals-strip hidden" id="deals-strip"></div>
 
           <div class="sig-reason" id="sig-reason">—</div>
 
@@ -179,6 +198,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=19"></script>
+  <script src="/static/app.js?v=20"></script>
 </body>
 </html>

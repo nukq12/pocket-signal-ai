@@ -38,9 +38,10 @@ async def _startup() -> None:
     init_db()
     # Preload default & PO-native ML models once at startup so first scan is fast
     load_model("1m", 3)
-    from .ml_model import load_po_model
-    load_po_model("15s")
-    load_po_model("1m")
+    from .ml_model import load_po_calibration, load_po_model
+    load_po_calibration()
+    for _tf, _h in [("15s", 1), ("15s", 2), ("1m", 1), ("1m", 2), ("1m", 3), ("1m", 5)]:
+        load_po_model(_tf, _h)
     # Connect to Pocket Option WebSocket if SSID was previously saved or set in .env
     await po_client.start_from_saved()
 
