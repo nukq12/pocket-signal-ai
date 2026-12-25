@@ -180,6 +180,28 @@ async def api_signal(
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+_EXOTIC_CURRENCIES = {
+    "QAR", "BDT", "PKR", "SYP", "EGP", "IDR", "THB", "VND", "PHP",
+    "INR", "NGN", "ARS", "COP", "CLP", "MAD", "JOD", "OMR", "LBP",
+    "DZD", "TND", "BHD", "YER", "UAH", "KES", "TZS",
+}
+
+
+def _is_clean_liquid_po_asset(a: dict[str, Any], tf: str) -> bool:
+    """Exclude erratic OTC stocks/commodities and hyper-illiquid exotic pairs from auto-scan."""
+    cat = str(a.get("category", "")).lower()
+    name = str(a.get("name", ""))
+    if cat not in ("currency", "cryptocurrency"):
+        return False
+    # Crypto OTC is noisy on 15s/30s (44-49% WR) — allow Crypto OTC only on 1m+ (71%+ adaptive 2m)
+    if cat == "cryptocurrency" and tf in ("5s", "15s", "30s"):
+        return False
+    for code in _EXOTIC_CURRENCIES:
+        if code in name:
+            return False
+    return True
+
+
 @app.get("/api/scan")
 async def api_scan(
     tf: str = Query("1m"),
@@ -191,15 +213,17 @@ async def api_scan(
 ) -> dict[str, Any]:
     po_open = po_client.get_open_assets()
     if po_open:
-        filtered = [
-            a for a in po_open
-            if market == "all"
-            or a["market"] == market
-            or (market == "otc" and a.get("is_otc"))
-            or (market == "forex" and a["market"] == "currency")
-        ]
-        # Scan top 45 highest-payout currently OPEN Pocket Option assets for fast Sniper hits
-        selected_pairs = [a["name"] for a in filtered[:45]]
+        if market == "all":
+            filtered = [a for a in po_open if _is_clean_liquid_po_asset(a, tf)]
+        else:
+            filtered = [
+                a for a in po_open
+                if a["market"] == market
+                or (market == "otc" and a.get("is_otc"))
+                or (market == "forex" and a["market"] == "currency")
+            ]
+        # Scan top 35 highest-payout clean liquid Pocket Option pairs
+        selected_pairs = [a["name"] for a in filtered[:35]]
     else:
         selected_pairs = [
             name

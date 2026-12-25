@@ -263,7 +263,7 @@ function renderSignal(s) {
   const oosEl = document.getElementById("sig-oos-badge");
   if (oosEl) {
     if (s.oos_winrate) {
-      oosEl.textContent = `Тест: ${s.oos_winrate}%`;
+      oosEl.textContent = `Сейчас по паре: ${s.oos_winrate}%`;
       oosEl.classList.remove("hidden");
     } else {
       oosEl.classList.add("hidden");
@@ -368,19 +368,7 @@ async function startSniperHunt() {
           }
           const best = (data.results || []).find((r) => !onCooldown(r.pair)) || (data.results || [])[0];
           if (best) {
-            if (state.huntAttempt >= 2 && best.confidence >= 68 && Math.abs(best.tech_score || 0) >= 3) {
-              const forcedRes = await fetch(
-                `/api/signal?pair=${encodeURIComponent(best.pair)}&tf=${state.tf}&horizon=${state.horizon}&mode=always&strategy=${strategy}&fresh=true`
-              );
-              if (forcedRes.ok) {
-                const forcedSig = await forcedRes.json();
-                state.pair = forcedSig.pair;
-                updateAssetUI();
-                finishHunt(forcedSig);
-                return;
-              }
-            }
-            metaEl.textContent = `Скан #${state.huntAttempt} · жду разворот · ближе всех ${best.pair} (${best.confidence}%)`;
+            metaEl.textContent = `Скан #${state.huntAttempt} · проверяю живой режим (≥65%) · ближе всех ${best.pair} (${best.confidence}%)`;
           }
         }
       }
