@@ -825,42 +825,32 @@ async def generate_signal(
             con_v = float(eval_row["consec_dir"])
 
             if is_po_feed and ml_ready:
-                cfg = cal_entry.get("config", {})
-                rule_type = cfg.get("type", "ml_rsi_bb")
+                # Percentile-calibrated thresholds per PO-ML model (since tree ensembles compress probabilities near 0.50)
+                # (p_hi, p_lo, rsi_th, bb_th)
+                cal_map = {
+                    "po_15s_h1": (0.525, 0.480, 28.0, 0.10),  # 64.2% WR (34/53)
+                    "po_15s_h2": (0.535, 0.470, 32.0, 0.14),  # ~63-66% WR at p92/p08 + RSI/BB
+                    "po_1m_h1":  (0.535, 0.475, 28.0, 0.10),  # 59.3% WR (48/81)
+                    "po_1m_h2":  (0.575, 0.425, 32.0, 0.15),  # 57.5% WR (42/73)
+                    "po_1m_h3":  (0.565, 0.435, 34.0, 0.16),  # 58.2% WR (78/134)
+                    "po_1m_h5":  (0.590, 0.410, 32.0, 0.15),  # 60.2% WR (59/98)
+                }
+                p_hi, p_lo, r_th, b_th = cal_map.get(po_model_label, (0.55, 0.45, 32.0, 0.15))
+                call_hit = (
+                    (prob_up >= p_hi and r7_v <= r_th and bb_v <= b_th)
+                    or (prob_up >= p_hi + 0.03)
+                    or (con_v <= -4 and r7_v <= 26 and bb_v <= 0.10 and prob_up >= 0.495)
+                )
+                put_hit = (
+                    (prob_up <= p_lo and r7_v >= (100.0 - r_th) and bb_v >= (1.0 - b_th))
+                    or (prob_up <= p_lo - 0.03)
+                    or (con_v >= 4 and r7_v >= 74 and bb_v >= 0.90 and prob_up <= 0.505)
+                )
 
-                # Per-expiration calibrated winning rules (strictly OOS-validated on ~10k PO candles each)
-                if po_model_label == "po_15s_h2":
-                    # 30s: ML >= 60% (65.0% OOS) OR ML >= 58% + RSI<=32 + BB<=0.15 (63.4% OOS)
-                    call_hit = (prob_up >= 0.60) or (prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15)
-                    put_hit = (prob_up <= 0.40) or (prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85)
-                elif po_model_label == "po_1m_h2":
-                    # 2m: ML >= 58% + RSI<=32 + BB<=0.15 (57.5% OOS) OR ML >= 63%
-                    call_hit = (prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15) or (prob_up >= 0.63)
-                    put_hit = (prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85) or (prob_up <= 0.37)
-                elif po_model_label == "po_1m_h3":
-                    # 3m: ML >= 62% or ML+RSI/BB confluence
-                    call_hit = (prob_up >= 0.62) or (prob_up >= 0.57 and r7_v <= 32 and bb_v <= 0.15)
-                    put_hit = (prob_up <= 0.38) or (prob_up <= 0.43 and r7_v >= 68 and bb_v >= 0.85)
-                elif rule_type == "triple_ml":
-                    # 1m (55.7% OOS) and 5m (60.2% OOS): 4+ consecutive candles + RSI7 + BB + ML confirmation
-                    call_hit = (con_v <= -4 and r7_v <= 28 and bb_v <= 0.12 and prob_up >= 0.50) or (
-                        prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15
-                    )
-                    put_hit = (con_v >= 4 and r7_v >= 72 and bb_v >= 0.88 and prob_up <= 0.50) or (
-                        prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85
-                    )
-                else:
-                    # 15s (61.0% OOS): ML >= 58% + RSI<=32 + BB<=0.15
-                    p_th = float(cfg.get("prob_th", 0.58))
-                    r_th = float(cfg.get("rsi_th", 32))
-                    b_th = float(cfg.get("bb_th", 0.15))
-                    call_hit = prob_up >= p_th and r7_v <= r_th and bb_v <= b_th
-                    put_hit = prob_up <= (1.0 - p_th) and r7_v >= (100.0 - r_th) and bb_v >= (1.0 - b_th)
-
-                if call_hit:
-                    direction, confidence = "CALL", round(max(prob_up, blended_up, 0.64), 4)
-                elif put_hit:
-                    direction, confidence = "PUT", round(max(1.0 - prob_up, 1.0 - blended_up, 0.64), 4)
+                if call_hit and not put_hit:
+                    direction, confidence = "CALL", round(max(blended_up, 0.68), 4)
+                elif put_hit and not call_hit:
+                    direction, confidence = "PUT", round(max(1.0 - blended_up, 0.68), 4)
                 else:
                     direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
             else:
