@@ -1,66 +1,2721 @@
 {
-  "po_15s_h1": {
-    "label": "po_15s_h1",
-    "best_rule": "ml0.58_rsi32_bb0.15",
-    "oos_wr": 61.0,
-    "oos_trades": 41,
-    "config": {
-      "type": "ml_rsi_bb",
-      "prob_th": 0.58,
-      "rsi_th": 32,
-      "bb_th": 0.15
-    }
+  "sym_commod_15s_h2": {
+    "label": "sym_commod_15s_h2",
+    "group": "commod",
+    "timeframe": "15s",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 18626,
+    "strict_threshold": 0.56,
+    "oos_wr": 54.69,
+    "oos_trades": 64,
+    "oos_pval": 0.26615,
+    "next_open_oos_wr": 66.67,
+    "next_open_trades": 42,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 18626,
+        "wins": 9504,
+        "wr": 51.03,
+        "pval": 0.00262
+      },
+      {
+        "th": 0.52,
+        "trades": 4926,
+        "wins": 2525,
+        "wr": 51.26,
+        "pval": 0.03984
+      },
+      {
+        "th": 0.54,
+        "trades": 545,
+        "wins": 271,
+        "wr": 49.72,
+        "pval": 0.56801
+      },
+      {
+        "th": 0.56,
+        "trades": 64,
+        "wins": 35,
+        "wr": 54.69,
+        "pval": 0.26615
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 18638,
+        "wins": 9448,
+        "wr": 50.69,
+        "pval": 0.02988
+      },
+      {
+        "th": 0.52,
+        "trades": 4620,
+        "wins": 2377,
+        "wr": 51.45,
+        "pval": 0.02518
+      },
+      {
+        "th": 0.54,
+        "trades": 495,
+        "wins": 258,
+        "wr": 52.12,
+        "pval": 0.18435
+      },
+      {
+        "th": 0.56,
+        "trades": 42,
+        "wins": 28,
+        "wr": 66.67,
+        "pval": 0.02178
+      }
+    ]
   },
-  "po_15s_h2": {
-    "label": "po_15s_h2",
-    "best_rule": "ml>=0.6",
-    "oos_wr": 65.0,
-    "oos_trades": 40,
-    "config": {
-      "type": "ml_only",
-      "prob_th": 0.6
-    }
+  "sym_crypto_otc_15s_h2": {
+    "label": "sym_crypto_otc_15s_h2",
+    "group": "crypto_otc",
+    "timeframe": "15s",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 21924,
+    "strict_threshold": 0.54,
+    "oos_wr": 49.56,
+    "oos_trades": 343,
+    "oos_pval": 0.58548,
+    "next_open_oos_wr": 50.91,
+    "next_open_trades": 220,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 21924,
+        "wins": 10920,
+        "wr": 49.81,
+        "pval": 0.71704
+      },
+      {
+        "th": 0.52,
+        "trades": 4299,
+        "wins": 2205,
+        "wr": 51.29,
+        "pval": 0.0467
+      },
+      {
+        "th": 0.54,
+        "trades": 343,
+        "wins": 170,
+        "wr": 49.56,
+        "pval": 0.58548
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 21910,
+        "wins": 10933,
+        "wr": 49.9,
+        "pval": 0.61944
+      },
+      {
+        "th": 0.52,
+        "trades": 3389,
+        "wins": 1704,
+        "wr": 50.28,
+        "pval": 0.37859
+      },
+      {
+        "th": 0.54,
+        "trades": 220,
+        "wins": 112,
+        "wr": 50.91,
+        "pval": 0.41989
+      }
+    ]
   },
-  "po_1m_h1": {
-    "label": "po_1m_h1",
-    "best_rule": "triple4_ml50",
-    "oos_wr": 55.7,
+  "sym_stocks_otc_15s_h2": {
+    "label": "sym_stocks_otc_15s_h2",
+    "group": "stocks_otc",
+    "timeframe": "15s",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 20109,
+    "strict_threshold": 0.54,
+    "oos_wr": 45.0,
+    "oos_trades": 180,
+    "oos_pval": 0.92173,
+    "next_open_oos_wr": 42.09,
+    "next_open_trades": 278,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 20109,
+        "wins": 10023,
+        "wr": 49.84,
+        "pval": 0.67412
+      },
+      {
+        "th": 0.52,
+        "trades": 2088,
+        "wins": 990,
+        "wr": 47.41,
+        "pval": 0.99148
+      },
+      {
+        "th": 0.54,
+        "trades": 180,
+        "wins": 81,
+        "wr": 45.0,
+        "pval": 0.92173
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 20120,
+        "wins": 9955,
+        "wr": 49.48,
+        "pval": 0.93156
+      },
+      {
+        "th": 0.52,
+        "trades": 1922,
+        "wins": 904,
+        "wr": 47.03,
+        "pval": 0.99565
+      },
+      {
+        "th": 0.54,
+        "trades": 278,
+        "wins": 117,
+        "wr": 42.09,
+        "pval": 0.99658
+      },
+      {
+        "th": 0.56,
+        "trades": 63,
+        "wins": 23,
+        "wr": 36.51,
+        "pval": 0.98871
+      }
+    ]
+  },
+  "sym_fx_otc_15s_h2": {
+    "label": "sym_fx_otc_15s_h2",
+    "group": "fx_otc",
+    "timeframe": "15s",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 20,
+    "samples": 37042,
+    "strict_threshold": 0.54,
+    "oos_wr": 53.23,
+    "oos_trades": 62,
+    "oos_pval": 0.35177,
+    "next_open_oos_wr": 44.12,
+    "next_open_trades": 68,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 37042,
+        "wins": 18830,
+        "wr": 50.83,
+        "pval": 0.00067
+      },
+      {
+        "th": 0.52,
+        "trades": 1729,
+        "wins": 879,
+        "wr": 50.84,
+        "pval": 0.25036
+      },
+      {
+        "th": 0.54,
+        "trades": 62,
+        "wins": 33,
+        "wr": 53.23,
+        "pval": 0.35177
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 37041,
+        "wins": 18745,
+        "wr": 50.61,
+        "pval": 0.00996
+      },
+      {
+        "th": 0.52,
+        "trades": 2112,
+        "wins": 1101,
+        "wr": 52.13,
+        "pval": 0.02638
+      },
+      {
+        "th": 0.54,
+        "trades": 68,
+        "wins": 30,
+        "wr": 44.12,
+        "pval": 0.8625
+      }
+    ]
+  },
+  "sym_commod_15s_h4": {
+    "label": "sym_commod_15s_h4",
+    "group": "commod",
+    "timeframe": "15s",
+    "horizon": 4,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 18684,
+    "strict_threshold": 0.58,
+    "oos_wr": 57.86,
     "oos_trades": 140,
-    "config": {
-      "type": "triple_ml",
-      "prob_th": 0.5
-    }
+    "oos_pval": 0.03778,
+    "next_open_oos_wr": 56.79,
+    "next_open_trades": 162,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 18684,
+        "wins": 9487,
+        "wr": 50.78,
+        "pval": 0.01724
+      },
+      {
+        "th": 0.52,
+        "trades": 7508,
+        "wins": 3842,
+        "wr": 51.17,
+        "pval": 0.02171
+      },
+      {
+        "th": 0.54,
+        "trades": 1965,
+        "wins": 1046,
+        "wr": 53.23,
+        "pval": 0.00223
+      },
+      {
+        "th": 0.56,
+        "trades": 550,
+        "wins": 312,
+        "wr": 56.73,
+        "pval": 0.00091
+      },
+      {
+        "th": 0.58,
+        "trades": 140,
+        "wins": 81,
+        "wr": 57.86,
+        "pval": 0.03778
+      },
+      {
+        "th": 0.6,
+        "trades": 26,
+        "wins": 13,
+        "wr": 50.0,
+        "pval": 0.57749
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 18674,
+        "wins": 9431,
+        "wr": 50.5,
+        "pval": 0.08559
+      },
+      {
+        "th": 0.52,
+        "trades": 7110,
+        "wins": 3671,
+        "wr": 51.63,
+        "pval": 0.00307
+      },
+      {
+        "th": 0.54,
+        "trades": 1802,
+        "wins": 948,
+        "wr": 52.61,
+        "pval": 0.01422
+      },
+      {
+        "th": 0.56,
+        "trades": 511,
+        "wins": 277,
+        "wr": 54.21,
+        "pval": 0.03153
+      },
+      {
+        "th": 0.58,
+        "trades": 162,
+        "wins": 92,
+        "wr": 56.79,
+        "pval": 0.04933
+      },
+      {
+        "th": 0.6,
+        "trades": 39,
+        "wins": 24,
+        "wr": 61.54,
+        "pval": 0.0998
+      }
+    ]
   },
-  "po_1m_h2": {
-    "label": "po_1m_h2",
-    "best_rule": "ml0.55_rsi36_bb0.2",
-    "oos_wr": 56.0,
-    "oos_trades": 216,
-    "config": {
-      "type": "ml_rsi_bb",
-      "prob_th": 0.55,
-      "rsi_th": 36,
-      "bb_th": 0.2
-    }
+  "sym_crypto_otc_15s_h4": {
+    "label": "sym_crypto_otc_15s_h4",
+    "group": "crypto_otc",
+    "timeframe": "15s",
+    "horizon": 4,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 21953,
+    "strict_threshold": 0.54,
+    "oos_wr": 53.11,
+    "oos_trades": 2540,
+    "oos_pval": 0.00092,
+    "next_open_oos_wr": 53.28,
+    "next_open_trades": 2742,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 21953,
+        "wins": 11044,
+        "wr": 50.31,
+        "pval": 0.18289
+      },
+      {
+        "th": 0.52,
+        "trades": 8092,
+        "wins": 4167,
+        "wr": 51.5,
+        "pval": 0.00369
+      },
+      {
+        "th": 0.54,
+        "trades": 2540,
+        "wins": 1349,
+        "wr": 53.11,
+        "pval": 0.00092
+      },
+      {
+        "th": 0.56,
+        "trades": 671,
+        "wins": 346,
+        "wr": 51.56,
+        "pval": 0.22004
+      },
+      {
+        "th": 0.58,
+        "trades": 166,
+        "wins": 78,
+        "wr": 46.99,
+        "pval": 0.80335
+      },
+      {
+        "th": 0.6,
+        "trades": 42,
+        "wins": 21,
+        "wr": 50.0,
+        "pval": 0.56119
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 21964,
+        "wins": 11115,
+        "wr": 50.61,
+        "pval": 0.03688
+      },
+      {
+        "th": 0.52,
+        "trades": 7986,
+        "wins": 4097,
+        "wr": 51.3,
+        "pval": 0.01027
+      },
+      {
+        "th": 0.54,
+        "trades": 2742,
+        "wins": 1461,
+        "wr": 53.28,
+        "pval": 0.00031
+      },
+      {
+        "th": 0.56,
+        "trades": 811,
+        "wins": 415,
+        "wr": 51.17,
+        "pval": 0.26368
+      },
+      {
+        "th": 0.58,
+        "trades": 185,
+        "wins": 91,
+        "wr": 49.19,
+        "pval": 0.61561
+      },
+      {
+        "th": 0.6,
+        "trades": 49,
+        "wins": 26,
+        "wr": 53.06,
+        "pval": 0.38772
+      }
+    ]
   },
-  "po_1m_h3": {
-    "label": "po_1m_h3",
-    "best_rule": "ml>=0.6",
-    "oos_wr": 53.5,
-    "oos_trades": 155,
-    "config": {
-      "type": "ml_only",
-      "prob_th": 0.6
-    }
+  "sym_stocks_otc_15s_h4": {
+    "label": "sym_stocks_otc_15s_h4",
+    "group": "stocks_otc",
+    "timeframe": "15s",
+    "horizon": 4,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 20191,
+    "strict_threshold": 0.54,
+    "oos_wr": 44.21,
+    "oos_trades": 889,
+    "oos_pval": 0.99976,
+    "next_open_oos_wr": 49.69,
+    "next_open_trades": 819,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 20191,
+        "wins": 9885,
+        "wr": 48.96,
+        "pval": 0.99851
+      },
+      {
+        "th": 0.52,
+        "trades": 5128,
+        "wins": 2514,
+        "wr": 49.02,
+        "pval": 0.92079
+      },
+      {
+        "th": 0.54,
+        "trades": 889,
+        "wins": 393,
+        "wr": 44.21,
+        "pval": 0.99976
+      },
+      {
+        "th": 0.56,
+        "trades": 223,
+        "wins": 82,
+        "wr": 36.77,
+        "pval": 0.99997
+      },
+      {
+        "th": 0.58,
+        "trades": 72,
+        "wins": 19,
+        "wr": 26.39,
+        "pval": 0.99999
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 20185,
+        "wins": 9911,
+        "wr": 49.1,
+        "pval": 0.9948
+      },
+      {
+        "th": 0.52,
+        "trades": 5244,
+        "wins": 2618,
+        "wr": 49.92,
+        "pval": 0.54945
+      },
+      {
+        "th": 0.54,
+        "trades": 819,
+        "wins": 407,
+        "wr": 49.69,
+        "pval": 0.58302
+      },
+      {
+        "th": 0.56,
+        "trades": 205,
+        "wins": 97,
+        "wr": 47.32,
+        "pval": 0.79899
+      },
+      {
+        "th": 0.58,
+        "trades": 60,
+        "wins": 24,
+        "wr": 40.0,
+        "pval": 0.95377
+      }
+    ]
   },
-  "po_1m_h5": {
-    "label": "po_1m_h5",
-    "best_rule": "triple4_ml50",
-    "oos_wr": 60.2,
-    "oos_trades": 98,
-    "config": {
-      "type": "triple_ml",
-      "prob_th": 0.5
-    }
+  "sym_fx_otc_15s_h4": {
+    "label": "sym_fx_otc_15s_h4",
+    "group": "fx_otc",
+    "timeframe": "15s",
+    "horizon": 4,
+    "use_volume": false,
+    "assets": 20,
+    "samples": 37111,
+    "strict_threshold": 0.56,
+    "oos_wr": 56.57,
+    "oos_trades": 99,
+    "oos_pval": 0.11381,
+    "next_open_oos_wr": 54.14,
+    "next_open_trades": 157,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 37111,
+        "wins": 18679,
+        "wr": 50.33,
+        "pval": 0.1008
+      },
+      {
+        "th": 0.52,
+        "trades": 4875,
+        "wins": 2422,
+        "wr": 49.68,
+        "pval": 0.67663
+      },
+      {
+        "th": 0.54,
+        "trades": 601,
+        "wins": 291,
+        "wr": 48.42,
+        "pval": 0.79269
+      },
+      {
+        "th": 0.56,
+        "trades": 99,
+        "wins": 56,
+        "wr": 56.57,
+        "pval": 0.11381
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 37097,
+        "wins": 18643,
+        "wr": 50.25,
+        "pval": 0.16451
+      },
+      {
+        "th": 0.52,
+        "trades": 4783,
+        "wins": 2370,
+        "wr": 49.55,
+        "pval": 0.73768
+      },
+      {
+        "th": 0.54,
+        "trades": 636,
+        "wins": 330,
+        "wr": 51.89,
+        "pval": 0.18089
+      },
+      {
+        "th": 0.56,
+        "trades": 157,
+        "wins": 85,
+        "wr": 54.14,
+        "pval": 0.16912
+      },
+      {
+        "th": 0.58,
+        "trades": 34,
+        "wins": 17,
+        "wr": 50.0,
+        "pval": 0.56792
+      }
+    ]
+  },
+  "sym_commod_1m_h1": {
+    "label": "sym_commod_1m_h1",
+    "group": "commod",
+    "timeframe": "1m",
+    "horizon": 1,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 18736,
+    "strict_threshold": 0.54,
+    "oos_wr": 47.5,
+    "oos_trades": 40,
+    "oos_pval": 0.68209,
+    "next_open_oos_wr": 37.1,
+    "next_open_trades": 62,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 18736,
+        "wins": 9258,
+        "wr": 49.41,
+        "pval": 0.9468
+      },
+      {
+        "th": 0.52,
+        "trades": 1294,
+        "wins": 621,
+        "wr": 47.99,
+        "pval": 0.92969
+      },
+      {
+        "th": 0.54,
+        "trades": 40,
+        "wins": 19,
+        "wr": 47.5,
+        "pval": 0.68209
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 18743,
+        "wins": 9295,
+        "wr": 49.59,
+        "pval": 0.86968
+      },
+      {
+        "th": 0.52,
+        "trades": 1699,
+        "wins": 825,
+        "wr": 48.56,
+        "pval": 0.88745
+      },
+      {
+        "th": 0.54,
+        "trades": 62,
+        "wins": 23,
+        "wr": 37.1,
+        "pval": 0.98499
+      }
+    ]
+  },
+  "sym_crypto_otc_1m_h1": {
+    "label": "sym_crypto_otc_1m_h1",
+    "group": "crypto_otc",
+    "timeframe": "1m",
+    "horizon": 1,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 22059,
+    "strict_threshold": 0.54,
+    "oos_wr": 50.91,
+    "oos_trades": 55,
+    "oos_pval": 0.5,
+    "next_open_oos_wr": 54.25,
+    "next_open_trades": 153,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 22059,
+        "wins": 11169,
+        "wr": 50.63,
+        "pval": 0.03062
+      },
+      {
+        "th": 0.52,
+        "trades": 2072,
+        "wins": 1055,
+        "wr": 50.92,
+        "pval": 0.20816
+      },
+      {
+        "th": 0.54,
+        "trades": 55,
+        "wins": 28,
+        "wr": 50.91,
+        "pval": 0.5
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 22052,
+        "wins": 11157,
+        "wr": 50.59,
+        "pval": 0.03941
+      },
+      {
+        "th": 0.52,
+        "trades": 2514,
+        "wins": 1285,
+        "wr": 51.11,
+        "pval": 0.13633
+      },
+      {
+        "th": 0.54,
+        "trades": 153,
+        "wins": 83,
+        "wr": 54.25,
+        "pval": 0.166
+      }
+    ]
+  },
+  "sym_stocks_otc_1m_h1": {
+    "label": "sym_stocks_otc_1m_h1",
+    "group": "stocks_otc",
+    "timeframe": "1m",
+    "horizon": 1,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 20254,
+    "strict_threshold": 0.54,
+    "oos_wr": 48.28,
+    "oos_trades": 87,
+    "oos_pval": 0.66586,
+    "next_open_oos_wr": 52.31,
+    "next_open_trades": 130,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 20254,
+        "wins": 10236,
+        "wr": 50.54,
+        "pval": 0.06366
+      },
+      {
+        "th": 0.52,
+        "trades": 2137,
+        "wins": 1067,
+        "wr": 49.93,
+        "pval": 0.53448
+      },
+      {
+        "th": 0.54,
+        "trades": 87,
+        "wins": 42,
+        "wr": 48.28,
+        "pval": 0.66586
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 20265,
+        "wins": 10213,
+        "wr": 50.4,
+        "pval": 0.13052
+      },
+      {
+        "th": 0.52,
+        "trades": 2253,
+        "wins": 1150,
+        "wr": 51.04,
+        "pval": 0.16624
+      },
+      {
+        "th": 0.54,
+        "trades": 130,
+        "wins": 68,
+        "wr": 52.31,
+        "pval": 0.33058
+      }
+    ]
+  },
+  "sym_fx_otc_1m_h1": {
+    "label": "sym_fx_otc_1m_h1",
+    "group": "fx_otc",
+    "timeframe": "1m",
+    "horizon": 1,
+    "use_volume": false,
+    "assets": 20,
+    "samples": 37161,
+    "strict_threshold": 0.5,
+    "oos_wr": 49.9,
+    "oos_trades": 37161,
+    "oos_pval": 0.64561,
+    "next_open_oos_wr": 49.98,
+    "next_open_trades": 37164,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 37161,
+        "wins": 18545,
+        "wr": 49.9,
+        "pval": 0.64561
+      },
+      {
+        "th": 0.52,
+        "trades": 1289,
+        "wins": 636,
+        "wr": 49.34,
+        "pval": 0.69193
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 37164,
+        "wins": 18576,
+        "wr": 49.98,
+        "pval": 0.52688
+      },
+      {
+        "th": 0.52,
+        "trades": 1487,
+        "wins": 741,
+        "wr": 49.83,
+        "pval": 0.56182
+      },
+      {
+        "th": 0.54,
+        "trades": 57,
+        "wins": 25,
+        "wr": 43.86,
+        "pval": 0.85538
+      }
+    ]
+  },
+  "sym_commod_1m_h2": {
+    "label": "sym_commod_1m_h2",
+    "group": "commod",
+    "timeframe": "1m",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 18755,
+    "strict_threshold": 0.56,
+    "oos_wr": 59.84,
+    "oos_trades": 127,
+    "oos_pval": 0.01639,
+    "next_open_oos_wr": 64.52,
+    "next_open_trades": 31,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 18755,
+        "wins": 9220,
+        "wr": 49.16,
+        "pval": 0.98949
+      },
+      {
+        "th": 0.52,
+        "trades": 3237,
+        "wins": 1593,
+        "wr": 49.21,
+        "pval": 0.81963
+      },
+      {
+        "th": 0.54,
+        "trades": 511,
+        "wins": 284,
+        "wr": 55.58,
+        "pval": 0.00658
+      },
+      {
+        "th": 0.56,
+        "trades": 127,
+        "wins": 76,
+        "wr": 59.84,
+        "pval": 0.01639
+      },
+      {
+        "th": 0.58,
+        "trades": 31,
+        "wins": 15,
+        "wr": 48.39,
+        "pval": 0.63995
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 18771,
+        "wins": 9260,
+        "wr": 49.33,
+        "pval": 0.96707
+      },
+      {
+        "th": 0.52,
+        "trades": 2171,
+        "wins": 1049,
+        "wr": 48.32,
+        "pval": 0.94389
+      },
+      {
+        "th": 0.54,
+        "trades": 236,
+        "wins": 125,
+        "wr": 52.97,
+        "pval": 0.19874
+      },
+      {
+        "th": 0.56,
+        "trades": 31,
+        "wins": 20,
+        "wr": 64.52,
+        "pval": 0.07481
+      }
+    ]
+  },
+  "sym_crypto_otc_1m_h2": {
+    "label": "sym_crypto_otc_1m_h2",
+    "group": "crypto_otc",
+    "timeframe": "1m",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 22083,
+    "strict_threshold": 0.56,
+    "oos_wr": 53.33,
+    "oos_trades": 255,
+    "oos_pval": 0.15818,
+    "next_open_oos_wr": 53.4,
+    "next_open_trades": 103,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 22083,
+        "wins": 11286,
+        "wr": 51.11,
+        "pval": 0.00051
+      },
+      {
+        "th": 0.52,
+        "trades": 6449,
+        "wins": 3361,
+        "wr": 52.12,
+        "pval": 0.00035
+      },
+      {
+        "th": 0.54,
+        "trades": 1197,
+        "wins": 626,
+        "wr": 52.3,
+        "pval": 0.05927
+      },
+      {
+        "th": 0.56,
+        "trades": 255,
+        "wins": 136,
+        "wr": 53.33,
+        "pval": 0.15818
+      },
+      {
+        "th": 0.58,
+        "trades": 70,
+        "wins": 36,
+        "wr": 51.43,
+        "pval": 0.45249
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 22097,
+        "wins": 11306,
+        "wr": 51.17,
+        "pval": 0.00027
+      },
+      {
+        "th": 0.52,
+        "trades": 5669,
+        "wins": 2957,
+        "wr": 52.16,
+        "pval": 0.0006
+      },
+      {
+        "th": 0.54,
+        "trades": 697,
+        "wins": 369,
+        "wr": 52.94,
+        "pval": 0.06484
+      },
+      {
+        "th": 0.56,
+        "trades": 103,
+        "wins": 55,
+        "wr": 53.4,
+        "pval": 0.2773
+      }
+    ]
+  },
+  "sym_stocks_otc_1m_h2": {
+    "label": "sym_stocks_otc_1m_h2",
+    "group": "stocks_otc",
+    "timeframe": "1m",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 20304,
+    "strict_threshold": 0.54,
+    "oos_wr": 52.46,
+    "oos_trades": 345,
+    "oos_pval": 0.19452,
+    "next_open_oos_wr": 53.31,
+    "next_open_trades": 619,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 20304,
+        "wins": 10318,
+        "wr": 50.82,
+        "pval": 0.01009
+      },
+      {
+        "th": 0.52,
+        "trades": 4022,
+        "wins": 2031,
+        "wr": 50.5,
+        "pval": 0.26929
+      },
+      {
+        "th": 0.54,
+        "trades": 345,
+        "wins": 181,
+        "wr": 52.46,
+        "pval": 0.19452
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 20305,
+        "wins": 10320,
+        "wr": 50.82,
+        "pval": 0.00954
+      },
+      {
+        "th": 0.52,
+        "trades": 4882,
+        "wins": 2456,
+        "wr": 50.31,
+        "pval": 0.33906
+      },
+      {
+        "th": 0.54,
+        "trades": 619,
+        "wins": 330,
+        "wr": 53.31,
+        "pval": 0.05391
+      },
+      {
+        "th": 0.56,
+        "trades": 59,
+        "wins": 33,
+        "wr": 55.93,
+        "pval": 0.2175
+      }
+    ]
+  },
+  "sym_commod_1m_h3": {
+    "label": "sym_commod_1m_h3",
+    "group": "commod",
+    "timeframe": "1m",
+    "horizon": 3,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 18759,
+    "strict_threshold": 0.56,
+    "oos_wr": 60.69,
+    "oos_trades": 145,
+    "oos_pval": 0.00623,
+    "next_open_oos_wr": 59.84,
+    "next_open_trades": 122,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 18759,
+        "wins": 9314,
+        "wr": 49.65,
+        "pval": 0.83242
+      },
+      {
+        "th": 0.52,
+        "trades": 3246,
+        "wins": 1601,
+        "wr": 49.32,
+        "pval": 0.78519
+      },
+      {
+        "th": 0.54,
+        "trades": 559,
+        "wins": 312,
+        "wr": 55.81,
+        "pval": 0.00337
+      },
+      {
+        "th": 0.56,
+        "trades": 145,
+        "wins": 88,
+        "wr": 60.69,
+        "pval": 0.00623
+      },
+      {
+        "th": 0.58,
+        "trades": 35,
+        "wins": 25,
+        "wr": 71.43,
+        "pval": 0.00834
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 18774,
+        "wins": 9280,
+        "wr": 49.43,
+        "pval": 0.94169
+      },
+      {
+        "th": 0.52,
+        "trades": 3185,
+        "wins": 1530,
+        "wr": 48.04,
+        "pval": 0.98722
+      },
+      {
+        "th": 0.54,
+        "trades": 589,
+        "wins": 308,
+        "wr": 52.29,
+        "pval": 0.14201
+      },
+      {
+        "th": 0.56,
+        "trades": 122,
+        "wins": 73,
+        "wr": 59.84,
+        "pval": 0.01844
+      },
+      {
+        "th": 0.58,
+        "trades": 43,
+        "wins": 22,
+        "wr": 51.16,
+        "pval": 0.5
+      }
+    ]
+  },
+  "sym_crypto_otc_1m_h3": {
+    "label": "sym_crypto_otc_1m_h3",
+    "group": "crypto_otc",
+    "timeframe": "1m",
+    "horizon": 3,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 22103,
+    "strict_threshold": 0.56,
+    "oos_wr": 55.13,
+    "oos_trades": 234,
+    "oos_pval": 0.06626,
+    "next_open_oos_wr": 62.33,
+    "next_open_trades": 146,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 22103,
+        "wins": 11326,
+        "wr": 51.24,
+        "pval": 0.00011
+      },
+      {
+        "th": 0.52,
+        "trades": 7488,
+        "wins": 3925,
+        "wr": 52.42,
+        "pval": 2e-05
+      },
+      {
+        "th": 0.54,
+        "trades": 1596,
+        "wins": 855,
+        "wr": 53.57,
+        "pval": 0.00233
+      },
+      {
+        "th": 0.56,
+        "trades": 234,
+        "wins": 129,
+        "wr": 55.13,
+        "pval": 0.06626
+      },
+      {
+        "th": 0.58,
+        "trades": 38,
+        "wins": 28,
+        "wr": 73.68,
+        "pval": 0.00255
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 22098,
+        "wins": 11352,
+        "wr": 51.37,
+        "pval": 2e-05
+      },
+      {
+        "th": 0.52,
+        "trades": 7104,
+        "wins": 3712,
+        "wr": 52.25,
+        "pval": 8e-05
+      },
+      {
+        "th": 0.54,
+        "trades": 1310,
+        "wins": 695,
+        "wr": 53.05,
+        "pval": 0.01451
+      },
+      {
+        "th": 0.56,
+        "trades": 146,
+        "wins": 91,
+        "wr": 62.33,
+        "pval": 0.00181
+      }
+    ]
+  },
+  "sym_stocks_otc_1m_h3": {
+    "label": "sym_stocks_otc_1m_h3",
+    "group": "stocks_otc",
+    "timeframe": "1m",
+    "horizon": 3,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 20296,
+    "strict_threshold": 0.54,
+    "oos_wr": 48.26,
+    "oos_trades": 1121,
+    "oos_pval": 0.8839,
+    "next_open_oos_wr": 48.62,
+    "next_open_trades": 975,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 20296,
+        "wins": 10327,
+        "wr": 50.88,
+        "pval": 0.00611
+      },
+      {
+        "th": 0.52,
+        "trades": 6230,
+        "wins": 3128,
+        "wr": 50.21,
+        "pval": 0.37572
+      },
+      {
+        "th": 0.54,
+        "trades": 1121,
+        "wins": 541,
+        "wr": 48.26,
+        "pval": 0.8839
+      },
+      {
+        "th": 0.56,
+        "trades": 165,
+        "wins": 81,
+        "wr": 49.09,
+        "pval": 0.6222
+      },
+      {
+        "th": 0.58,
+        "trades": 28,
+        "wins": 18,
+        "wr": 64.29,
+        "pval": 0.09247
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 20300,
+        "wins": 10324,
+        "wr": 50.86,
+        "pval": 0.00744
+      },
+      {
+        "th": 0.52,
+        "trades": 6351,
+        "wins": 3203,
+        "wr": 50.43,
+        "pval": 0.24901
+      },
+      {
+        "th": 0.54,
+        "trades": 975,
+        "wins": 474,
+        "wr": 48.62,
+        "pval": 0.81506
+      },
+      {
+        "th": 0.56,
+        "trades": 118,
+        "wins": 56,
+        "wr": 47.46,
+        "pval": 0.74025
+      }
+    ]
+  },
+  "sym_fx_otc_1m_h3": {
+    "label": "sym_fx_otc_1m_h3",
+    "group": "fx_otc",
+    "timeframe": "1m",
+    "horizon": 3,
+    "use_volume": false,
+    "assets": 20,
+    "samples": 37227,
+    "strict_threshold": 0.54,
+    "oos_wr": 47.52,
+    "oos_trades": 282,
+    "oos_pval": 0.81412,
+    "next_open_oos_wr": 49.28,
+    "next_open_trades": 276,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 37227,
+        "wins": 18552,
+        "wr": 49.83,
+        "pval": 0.73978
+      },
+      {
+        "th": 0.52,
+        "trades": 4178,
+        "wins": 2033,
+        "wr": 48.66,
+        "pval": 0.95979
+      },
+      {
+        "th": 0.54,
+        "trades": 282,
+        "wins": 134,
+        "wr": 47.52,
+        "pval": 0.81412
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 37226,
+        "wins": 18534,
+        "wr": 49.79,
+        "pval": 0.79506
+      },
+      {
+        "th": 0.52,
+        "trades": 3661,
+        "wins": 1787,
+        "wr": 48.81,
+        "pval": 0.92709
+      },
+      {
+        "th": 0.54,
+        "trades": 276,
+        "wins": 136,
+        "wr": 49.28,
+        "pval": 0.61825
+      }
+    ]
+  },
+  "sym_commod_1m_h5": {
+    "label": "sym_commod_1m_h5",
+    "group": "commod",
+    "timeframe": "1m",
+    "horizon": 5,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 18766,
+    "strict_threshold": 0.56,
+    "oos_wr": 50.88,
+    "oos_trades": 228,
+    "oos_pval": 0.42128,
+    "next_open_oos_wr": 50.85,
+    "next_open_trades": 293,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 18766,
+        "wins": 9234,
+        "wr": 49.21,
+        "pval": 0.98547
+      },
+      {
+        "th": 0.52,
+        "trades": 5021,
+        "wins": 2425,
+        "wr": 48.3,
+        "pval": 0.9924
+      },
+      {
+        "th": 0.54,
+        "trades": 1108,
+        "wins": 526,
+        "wr": 47.47,
+        "pval": 0.95661
+      },
+      {
+        "th": 0.56,
+        "trades": 228,
+        "wins": 116,
+        "wr": 50.88,
+        "pval": 0.42128
+      },
+      {
+        "th": 0.58,
+        "trades": 40,
+        "wins": 21,
+        "wr": 52.5,
+        "pval": 0.43731
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 18775,
+        "wins": 9234,
+        "wr": 49.18,
+        "pval": 0.98771
+      },
+      {
+        "th": 0.52,
+        "trades": 5704,
+        "wins": 2754,
+        "wr": 48.28,
+        "pval": 0.99545
+      },
+      {
+        "th": 0.54,
+        "trades": 1372,
+        "wins": 648,
+        "wr": 47.23,
+        "pval": 0.9812
+      },
+      {
+        "th": 0.56,
+        "trades": 293,
+        "wins": 149,
+        "wr": 50.85,
+        "pval": 0.40764
+      },
+      {
+        "th": 0.58,
+        "trades": 68,
+        "wins": 32,
+        "wr": 47.06,
+        "pval": 0.72769
+      }
+    ]
+  },
+  "sym_crypto_otc_1m_h5": {
+    "label": "sym_crypto_otc_1m_h5",
+    "group": "crypto_otc",
+    "timeframe": "1m",
+    "horizon": 5,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 22100,
+    "strict_threshold": 0.6,
+    "oos_wr": 64.86,
+    "oos_trades": 37,
+    "oos_pval": 0.04944,
+    "next_open_oos_wr": 46.0,
+    "next_open_trades": 50,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 22100,
+        "wins": 11239,
+        "wr": 50.86,
+        "pval": 0.00561
+      },
+      {
+        "th": 0.52,
+        "trades": 9038,
+        "wins": 4688,
+        "wr": 51.87,
+        "pval": 0.0002
+      },
+      {
+        "th": 0.54,
+        "trades": 2970,
+        "wins": 1544,
+        "wr": 51.99,
+        "pval": 0.01589
+      },
+      {
+        "th": 0.56,
+        "trades": 803,
+        "wins": 421,
+        "wr": 52.43,
+        "pval": 0.08994
+      },
+      {
+        "th": 0.58,
+        "trades": 194,
+        "wins": 94,
+        "wr": 48.45,
+        "pval": 0.69231
+      },
+      {
+        "th": 0.6,
+        "trades": 37,
+        "wins": 24,
+        "wr": 64.86,
+        "pval": 0.04944
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 22093,
+        "wins": 11240,
+        "wr": 50.88,
+        "pval": 0.0047
+      },
+      {
+        "th": 0.52,
+        "trades": 8493,
+        "wins": 4420,
+        "wr": 52.04,
+        "pval": 9e-05
+      },
+      {
+        "th": 0.54,
+        "trades": 2660,
+        "wins": 1361,
+        "wr": 51.17,
+        "pval": 0.11845
+      },
+      {
+        "th": 0.56,
+        "trades": 688,
+        "wins": 342,
+        "wr": 49.71,
+        "pval": 0.57558
+      },
+      {
+        "th": 0.58,
+        "trades": 187,
+        "wins": 89,
+        "wr": 47.59,
+        "pval": 0.76765
+      },
+      {
+        "th": 0.6,
+        "trades": 50,
+        "wins": 23,
+        "wr": 46.0,
+        "pval": 0.76006
+      }
+    ]
+  },
+  "sym_stocks_otc_1m_h5": {
+    "label": "sym_stocks_otc_1m_h5",
+    "group": "stocks_otc",
+    "timeframe": "1m",
+    "horizon": 5,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 20304,
+    "strict_threshold": 0.58,
+    "oos_wr": 58.55,
+    "oos_trades": 152,
+    "oos_pval": 0.02111,
+    "next_open_oos_wr": 60.69,
+    "next_open_trades": 145,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 20304,
+        "wins": 10241,
+        "wr": 50.44,
+        "pval": 0.10709
+      },
+      {
+        "th": 0.52,
+        "trades": 8055,
+        "wins": 4039,
+        "wr": 50.14,
+        "pval": 0.40318
+      },
+      {
+        "th": 0.54,
+        "trades": 2165,
+        "wins": 1054,
+        "wr": 48.68,
+        "pval": 0.89372
+      },
+      {
+        "th": 0.56,
+        "trades": 597,
+        "wins": 301,
+        "wr": 50.42,
+        "pval": 0.43499
+      },
+      {
+        "th": 0.58,
+        "trades": 152,
+        "wins": 89,
+        "wr": 58.55,
+        "pval": 0.02111
+      },
+      {
+        "th": 0.6,
+        "trades": 28,
+        "wins": 19,
+        "wr": 67.86,
+        "pval": 0.04358
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 20313,
+        "wins": 10249,
+        "wr": 50.46,
+        "pval": 0.09835
+      },
+      {
+        "th": 0.52,
+        "trades": 7627,
+        "wins": 3860,
+        "wr": 50.61,
+        "pval": 0.14607
+      },
+      {
+        "th": 0.54,
+        "trades": 2054,
+        "wins": 1033,
+        "wr": 50.29,
+        "pval": 0.40412
+      },
+      {
+        "th": 0.56,
+        "trades": 551,
+        "wins": 278,
+        "wr": 50.45,
+        "pval": 0.43236
+      },
+      {
+        "th": 0.58,
+        "trades": 145,
+        "wins": 88,
+        "wr": 60.69,
+        "pval": 0.00623
+      },
+      {
+        "th": 0.6,
+        "trades": 33,
+        "wins": 24,
+        "wr": 72.73,
+        "pval": 0.00677
+      }
+    ]
+  },
+  "sym_fx_otc_30s_h1": {
+    "label": "sym_fx_otc_30s_h1",
+    "group": "fx_otc",
+    "timeframe": "30s",
+    "horizon": 1,
+    "use_volume": false,
+    "assets": 20,
+    "samples": 37042,
+    "strict_threshold": 0.5,
+    "oos_wr": 49.43,
+    "oos_trades": 37042,
+    "oos_pval": 0.98565,
+    "next_open_oos_wr": 49.39,
+    "next_open_trades": 37035,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 37042,
+        "wins": 18311,
+        "wr": 49.43,
+        "pval": 0.98565
+      },
+      {
+        "th": 0.52,
+        "trades": 473,
+        "wins": 214,
+        "wr": 45.24,
+        "pval": 0.98284
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 37035,
+        "wins": 18291,
+        "wr": 49.39,
+        "pval": 0.99084
+      },
+      {
+        "th": 0.52,
+        "trades": 943,
+        "wins": 427,
+        "wr": 45.28,
+        "pval": 0.99832
+      }
+    ]
+  },
+  "sym_crypto_otc_5m_h2": {
+    "label": "sym_crypto_otc_5m_h2",
+    "group": "crypto_otc",
+    "timeframe": "5m",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 13,
+    "samples": 16513,
+    "strict_threshold": 0.56,
+    "oos_wr": 55.05,
+    "oos_trades": 109,
+    "oos_pval": 0.16909,
+    "next_open_oos_wr": 55.8,
+    "next_open_trades": 181,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 16513,
+        "wins": 8321,
+        "wr": 50.39,
+        "pval": 0.1596
+      },
+      {
+        "th": 0.52,
+        "trades": 3958,
+        "wins": 2019,
+        "wr": 51.01,
+        "pval": 0.10461
+      },
+      {
+        "th": 0.54,
+        "trades": 685,
+        "wins": 370,
+        "wr": 54.01,
+        "pval": 0.01951
+      },
+      {
+        "th": 0.56,
+        "trades": 109,
+        "wins": 60,
+        "wr": 55.05,
+        "pval": 0.16909
+      },
+      {
+        "th": 0.58,
+        "trades": 27,
+        "wins": 17,
+        "wr": 62.96,
+        "pval": 0.12389
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 16514,
+        "wins": 8337,
+        "wr": 50.48,
+        "pval": 0.10799
+      },
+      {
+        "th": 0.52,
+        "trades": 4566,
+        "wins": 2314,
+        "wr": 50.68,
+        "pval": 0.18333
+      },
+      {
+        "th": 0.54,
+        "trades": 992,
+        "wins": 518,
+        "wr": 52.22,
+        "pval": 0.08607
+      },
+      {
+        "th": 0.56,
+        "trades": 181,
+        "wins": 101,
+        "wr": 55.8,
+        "pval": 0.06845
+      },
+      {
+        "th": 0.58,
+        "trades": 34,
+        "wins": 19,
+        "wr": 55.88,
+        "pval": 0.3038
+      }
+    ]
+  },
+  "sym_commod_5m_h2": {
+    "label": "sym_commod_5m_h2",
+    "group": "commod",
+    "timeframe": "5m",
+    "horizon": 2,
+    "use_volume": false,
+    "assets": 12,
+    "samples": 15264,
+    "strict_threshold": 0.54,
+    "oos_wr": 47.2,
+    "oos_trades": 161,
+    "oos_pval": 0.78464,
+    "next_open_oos_wr": 50.59,
+    "next_open_trades": 170,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 15264,
+        "wins": 7678,
+        "wr": 50.3,
+        "pval": 0.2307
+      },
+      {
+        "th": 0.52,
+        "trades": 2118,
+        "wins": 1090,
+        "wr": 51.46,
+        "pval": 0.0925
+      },
+      {
+        "th": 0.54,
+        "trades": 161,
+        "wins": 76,
+        "wr": 47.2,
+        "pval": 0.78464
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 15257,
+        "wins": 7610,
+        "wr": 49.88,
+        "pval": 0.62082
+      },
+      {
+        "th": 0.52,
+        "trades": 2030,
+        "wins": 1041,
+        "wr": 51.28,
+        "pval": 0.12883
+      },
+      {
+        "th": 0.54,
+        "trades": 170,
+        "wins": 86,
+        "wr": 50.59,
+        "pval": 0.46945
+      },
+      {
+        "th": 0.56,
+        "trades": 28,
+        "wins": 13,
+        "wr": 46.43,
+        "pval": 0.71421
+      }
+    ]
+  },
+  "sym_real_crypto_1m_h1": {
+    "label": "sym_real_crypto_1m_h1",
+    "group": "real_crypto",
+    "timeframe": "1m",
+    "horizon": 1,
+    "use_volume": true,
+    "assets": 10,
+    "samples": 31444,
+    "strict_threshold": 0.62,
+    "oos_wr": 68.22,
+    "oos_trades": 2410,
+    "oos_pval": 0.0,
+    "next_open_oos_wr": 59.44,
+    "next_open_trades": 646,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 31444,
+        "wins": 17033,
+        "wr": 54.17,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 20278,
+        "wins": 11338,
+        "wr": 55.91,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 12159,
+        "wins": 7055,
+        "wr": 58.02,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 7895,
+        "wins": 4808,
+        "wr": 60.9,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 5340,
+        "wins": 3406,
+        "wr": 63.78,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 3588,
+        "wins": 2345,
+        "wr": 65.36,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 2410,
+        "wins": 1644,
+        "wr": 68.22,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 1653,
+        "wins": 1167,
+        "wr": 70.6,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 1103,
+        "wins": 800,
+        "wr": 72.53,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 728,
+        "wins": 550,
+        "wr": 75.55,
+        "pval": 0.0
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 30587,
+        "wins": 15781,
+        "wr": 51.59,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 13913,
+        "wins": 7358,
+        "wr": 52.89,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 6080,
+        "wins": 3342,
+        "wr": 54.97,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 3120,
+        "wins": 1765,
+        "wr": 56.57,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 1740,
+        "wins": 1009,
+        "wr": 57.99,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 1059,
+        "wins": 632,
+        "wr": 59.68,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 646,
+        "wins": 384,
+        "wr": 59.44,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 360,
+        "wins": 216,
+        "wr": 60.0,
+        "pval": 9e-05
+      },
+      {
+        "th": 0.66,
+        "trades": 208,
+        "wins": 137,
+        "wr": 65.87,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 106,
+        "wins": 69,
+        "wr": 65.09,
+        "pval": 0.00122
+      }
+    ]
+  },
+  "sym_real_crypto_1m_h2": {
+    "label": "sym_real_crypto_1m_h2",
+    "group": "real_crypto",
+    "timeframe": "1m",
+    "horizon": 2,
+    "use_volume": true,
+    "assets": 10,
+    "samples": 33227,
+    "strict_threshold": 0.62,
+    "oos_wr": 66.44,
+    "oos_trades": 2479,
+    "oos_pval": 0.0,
+    "next_open_oos_wr": 60.41,
+    "next_open_trades": 740,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 33227,
+        "wins": 17893,
+        "wr": 53.85,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 21464,
+        "wins": 11916,
+        "wr": 55.52,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 12625,
+        "wins": 7306,
+        "wr": 57.87,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 7806,
+        "wins": 4749,
+        "wr": 60.84,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 5211,
+        "wins": 3270,
+        "wr": 62.75,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 3644,
+        "wins": 2345,
+        "wr": 64.35,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 2479,
+        "wins": 1647,
+        "wr": 66.44,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 1610,
+        "wins": 1106,
+        "wr": 68.7,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 1012,
+        "wins": 718,
+        "wr": 70.95,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 609,
+        "wins": 447,
+        "wr": 73.4,
+        "pval": 0.0
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 32974,
+        "wins": 17078,
+        "wr": 51.79,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 16422,
+        "wins": 8730,
+        "wr": 53.16,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 7675,
+        "wins": 4199,
+        "wr": 54.71,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 3970,
+        "wins": 2261,
+        "wr": 56.95,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 2203,
+        "wins": 1291,
+        "wr": 58.6,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 1267,
+        "wins": 756,
+        "wr": 59.67,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 740,
+        "wins": 447,
+        "wr": 60.41,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 432,
+        "wins": 273,
+        "wr": 63.19,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 223,
+        "wins": 144,
+        "wr": 64.57,
+        "pval": 1e-05
+      },
+      {
+        "th": 0.68,
+        "trades": 110,
+        "wins": 74,
+        "wr": 67.27,
+        "pval": 0.00019
+      }
+    ]
+  },
+  "sym_real_crypto_1m_h3": {
+    "label": "sym_real_crypto_1m_h3",
+    "group": "real_crypto",
+    "timeframe": "1m",
+    "horizon": 3,
+    "use_volume": true,
+    "assets": 10,
+    "samples": 34133,
+    "strict_threshold": 0.62,
+    "oos_wr": 66.16,
+    "oos_trades": 2024,
+    "oos_pval": 0.0,
+    "next_open_oos_wr": 58.93,
+    "next_open_trades": 694,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 34133,
+        "wins": 18240,
+        "wr": 53.44,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 20700,
+        "wins": 11393,
+        "wr": 55.04,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 12154,
+        "wins": 6989,
+        "wr": 57.5,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 7528,
+        "wins": 4494,
+        "wr": 59.7,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 4901,
+        "wins": 3061,
+        "wr": 62.46,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 3201,
+        "wins": 2061,
+        "wr": 64.39,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 2024,
+        "wins": 1339,
+        "wr": 66.16,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 1217,
+        "wins": 830,
+        "wr": 68.2,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 717,
+        "wins": 503,
+        "wr": 70.15,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 388,
+        "wins": 291,
+        "wr": 75.0,
+        "pval": 0.0
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 34005,
+        "wins": 17657,
+        "wr": 51.92,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 17653,
+        "wins": 9411,
+        "wr": 53.31,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 8538,
+        "wins": 4702,
+        "wr": 55.07,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 4469,
+        "wins": 2526,
+        "wr": 56.52,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 2457,
+        "wins": 1415,
+        "wr": 57.59,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 1271,
+        "wins": 750,
+        "wr": 59.01,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 694,
+        "wins": 409,
+        "wr": 58.93,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 360,
+        "wins": 212,
+        "wr": 58.89,
+        "pval": 0.00044
+      },
+      {
+        "th": 0.66,
+        "trades": 180,
+        "wins": 116,
+        "wr": 64.44,
+        "pval": 7e-05
+      },
+      {
+        "th": 0.68,
+        "trades": 78,
+        "wins": 54,
+        "wr": 69.23,
+        "pval": 0.00045
+      }
+    ]
+  },
+  "sym_real_crypto_1m_h5": {
+    "label": "sym_real_crypto_1m_h5",
+    "group": "real_crypto",
+    "timeframe": "1m",
+    "horizon": 5,
+    "use_volume": true,
+    "assets": 10,
+    "samples": 35060,
+    "strict_threshold": 0.6,
+    "oos_wr": 62.7,
+    "oos_trades": 2485,
+    "oos_pval": 0.0,
+    "next_open_oos_wr": 56.98,
+    "next_open_trades": 995,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 35060,
+        "wins": 18478,
+        "wr": 52.7,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 21634,
+        "wins": 11693,
+        "wr": 54.05,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 12384,
+        "wins": 6940,
+        "wr": 56.04,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 7229,
+        "wins": 4235,
+        "wr": 58.58,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 4235,
+        "wins": 2577,
+        "wr": 60.85,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 2485,
+        "wins": 1558,
+        "wr": 62.7,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 1422,
+        "wins": 903,
+        "wr": 63.5,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 835,
+        "wins": 547,
+        "wr": 65.51,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 503,
+        "wins": 340,
+        "wr": 67.59,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 291,
+        "wins": 196,
+        "wr": 67.35,
+        "pval": 0.0
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 34985,
+        "wins": 18031,
+        "wr": 51.54,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 19474,
+        "wins": 10222,
+        "wr": 52.49,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 9002,
+        "wins": 4896,
+        "wr": 54.39,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 4284,
+        "wins": 2389,
+        "wr": 55.77,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 2121,
+        "wins": 1209,
+        "wr": 57.0,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 995,
+        "wins": 567,
+        "wr": 56.98,
+        "pval": 1e-05
+      },
+      {
+        "th": 0.62,
+        "trades": 512,
+        "wins": 289,
+        "wr": 56.45,
+        "pval": 0.00201
+      },
+      {
+        "th": 0.64,
+        "trades": 259,
+        "wins": 142,
+        "wr": 54.83,
+        "pval": 0.06787
+      },
+      {
+        "th": 0.66,
+        "trades": 111,
+        "wins": 53,
+        "wr": 47.75,
+        "pval": 0.71539
+      },
+      {
+        "th": 0.68,
+        "trades": 52,
+        "wins": 25,
+        "wr": 48.08,
+        "pval": 0.6611
+      }
+    ]
+  },
+  "sym_real_crypto_5m_h1": {
+    "label": "sym_real_crypto_5m_h1",
+    "group": "real_crypto",
+    "timeframe": "5m",
+    "horizon": 1,
+    "use_volume": true,
+    "assets": 10,
+    "samples": 34876,
+    "strict_threshold": 0.62,
+    "oos_wr": 61.87,
+    "oos_trades": 674,
+    "oos_pval": 0.0,
+    "next_open_oos_wr": 64.34,
+    "next_open_trades": 401,
+    "curve_close": [
+      {
+        "th": 0.5,
+        "trades": 34876,
+        "wins": 18485,
+        "wr": 53.0,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 23293,
+        "wins": 12554,
+        "wr": 53.9,
+        "pval": 0.0
+      },
+      {
+        "th": 0.54,
+        "trades": 12843,
+        "wins": 7071,
+        "wr": 55.06,
+        "pval": 0.0
+      },
+      {
+        "th": 0.56,
+        "trades": 6263,
+        "wins": 3608,
+        "wr": 57.61,
+        "pval": 0.0
+      },
+      {
+        "th": 0.58,
+        "trades": 3117,
+        "wins": 1847,
+        "wr": 59.26,
+        "pval": 0.0
+      },
+      {
+        "th": 0.6,
+        "trades": 1521,
+        "wins": 913,
+        "wr": 60.03,
+        "pval": 0.0
+      },
+      {
+        "th": 0.62,
+        "trades": 674,
+        "wins": 417,
+        "wr": 61.87,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 307,
+        "wins": 198,
+        "wr": 64.5,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 155,
+        "wins": 112,
+        "wr": 72.26,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 76,
+        "wins": 60,
+        "wr": 78.95,
+        "pval": 0.0
+      }
+    ],
+    "curve_next_open": [
+      {
+        "th": 0.5,
+        "trades": 34815,
+        "wins": 17858,
+        "wr": 51.29,
+        "pval": 0.0
+      },
+      {
+        "th": 0.52,
+        "trades": 19034,
+        "wins": 9778,
+        "wr": 51.37,
+        "pval": 8e-05
+      },
+      {
+        "th": 0.54,
+        "trades": 7026,
+        "wins": 3628,
+        "wr": 51.64,
+        "pval": 0.00315
+      },
+      {
+        "th": 0.56,
+        "trades": 2442,
+        "wins": 1297,
+        "wr": 53.11,
+        "pval": 0.00112
+      },
+      {
+        "th": 0.58,
+        "trades": 1158,
+        "wins": 644,
+        "wr": 55.61,
+        "pval": 7e-05
+      },
+      {
+        "th": 0.6,
+        "trades": 698,
+        "wins": 394,
+        "wr": 56.45,
+        "pval": 0.00037
+      },
+      {
+        "th": 0.62,
+        "trades": 401,
+        "wins": 258,
+        "wr": 64.34,
+        "pval": 0.0
+      },
+      {
+        "th": 0.64,
+        "trades": 238,
+        "wins": 156,
+        "wr": 65.55,
+        "pval": 0.0
+      },
+      {
+        "th": 0.66,
+        "trades": 155,
+        "wins": 112,
+        "wr": 72.26,
+        "pval": 0.0
+      },
+      {
+        "th": 0.68,
+        "trades": 101,
+        "wins": 79,
+        "wr": 78.22,
+        "pval": 0.0
+      }
+    ]
   }
 }

@@ -183,23 +183,40 @@ async def api_signal(
 _EXOTIC_CURRENCIES = {
     "QAR", "BDT", "PKR", "SYP", "EGP", "IDR", "THB", "VND", "PHP",
     "INR", "NGN", "ARS", "COP", "CLP", "MAD", "JOD", "OMR", "LBP",
-    "DZD", "TND", "BHD", "YER", "UAH", "KES", "TZS",
+    "DZD", "TND", "BHD", "YER", "UAH", "KES", "TZS", "IRR", "MYR",
+    "AED", "SAR", "CNH", "CNY", "RUB", "BRL", "HUF", "TRY", "ZAR",
+    "MXN", "SGD", "NOK",
 }
 
 
-def _is_clean_liquid_po_asset(a: dict[str, Any], tf: str) -> bool:
-    """Exclude erratic OTC stocks/commodities and hyper-illiquid exotic pairs from auto-scan."""
+def _is_clean_liquid_po_asset(a: dict[str, Any], tf: str, horizon: int = 3) -> bool:
+    """Select only high-payout clean liquid PO assets matching empirically validated model classes."""
     cat = str(a.get("category", "")).lower()
     name = str(a.get("name", ""))
-    if cat not in ("currency", "cryptocurrency"):
+    payout = int(a.get("payout") or 0)
+    if payout < 65:
         return False
-    # Crypto OTC is noisy on 15s/30s (44-49% WR) — allow Crypto OTC only on 1m+ (71%+ adaptive 2m)
-    if cat == "cryptocurrency" and tf in ("5s", "15s", "30s"):
-        return False
-    for code in _EXOTIC_CURRENCIES:
-        if code in name:
-            return False
-    return True
+
+    if cat in ("commodity", "index"):
+        return True
+
+    if cat == "cryptocurrency":
+        # Crypto OTC & Spot have validated edge on 1m+ (especially 3m)
+        return tf in ("1m", "3m", "5m", "15m")
+
+    if cat == "stock":
+        # Stocks OTC achieved validated 58.5-60.7% OOS edge on 5m (1m x 5)
+        return tf == "1m" and horizon == 5
+
+    if cat == "currency":
+        # Skip illiquid exotic pairs; only G10 FX allowed
+        for code in _EXOTIC_CURRENCIES:
+            if code in name:
+                return False
+        # Prefer 1m (15s x 4) over sub-minute 15s/30s noise on FX OTC
+        return tf in ("15s", "1m", "5m")
+
+    return False
 
 
 @app.get("/api/scan")
@@ -214,7 +231,10 @@ async def api_scan(
     po_open = po_client.get_open_assets()
     if po_open:
         if market == "all":
-            filtered = [a for a in po_open if _is_clean_liquid_po_asset(a, tf)]
+            filtered = [a for a in po_open if _is_clean_liquid_po_asset(a, tf, horizon)]
+            # Prioritize empirically strongest edge classes (commodities, crypto, stocks) then top FX
+            priority = {"commodity": 0, "index": 0, "cryptocurrency": 1, "stock": 2, "currency": 3}
+            filtered.sort(key=lambda a: (priority.get(str(a.get("category", "")).lower(), 4), -(a.get("payout") or 0)))
         else:
             filtered = [
                 a for a in po_open
@@ -222,8 +242,7 @@ async def api_scan(
                 or (market == "otc" and a.get("is_otc"))
                 or (market == "forex" and a["market"] == "currency")
             ]
-        # Scan top 35 highest-payout clean liquid Pocket Option pairs
-        selected_pairs = [a["name"] for a in filtered[:35]]
+        selected_pairs = [a["name"] for a in filtered[:38]]
     else:
         selected_pairs = [
             name
@@ -239,8 +258,15 @@ async def api_scan(
 
     results = await asyncio.gather(*[_one(p) for p in selected_pairs])
     valid = [r for r in results if r is not None]
-    # Sort: CALL/PUT signals first by confidence descending, then WAIT
-    valid.sort(key=lambda r: (0 if r["direction"] != "WAIT" else 1, -r["confidence"]))
+    # Sort: verified CALL/PUT signals first by expected value (EV) and confidence descending, then WAIT
+    valid.sort(
+        key=lambda r: (
+            0 if r["direction"] != "WAIT" else 1,
+            0 if r.get("edge_verified") else 1,
+            -(r.get("ev_pct") or 0.0),
+            -r["confidence"],
+        )
+    )
     return {"timeframe": tf, "horizon": horizon, "results": valid}
 
 

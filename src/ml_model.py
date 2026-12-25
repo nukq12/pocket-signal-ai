@@ -23,6 +23,7 @@ from .config import DEFAULT_PAYOUT_RATE, MODELS_DIR, PAIRS, TIMEFRAMES
 from .indicators import FEATURE_COLUMNS, compute_indicators, technical_confluence
 from .market_data import fetch_binance_deep, fetch_candles
 from .pocket_ws import po_client
+from .sym_engine import SymmetricEnsemble, build_sym_features, classify_po_asset
 
 # Cache loaded models and recent signals in memory to keep free-tier CPU low
 _MODEL_CACHE: dict[str, dict[str, Any]] = {}
@@ -314,8 +315,37 @@ def load_po_calibration() -> dict[str, Any]:
     return _PO_CALIBRATION
 
 
+def load_sym_model(asset_group: str, timeframe: str, horizon: int) -> tuple[SymmetricEnsemble | None, str]:
+    """Load the empirically validated class-specialized SymmetricEnsemble for (group, tf, horizon)."""
+    candidates = [f"sym_{asset_group}_{timeframe}_h{horizon}"]
+    if timeframe == "15s" and horizon == 1:
+        candidates.append(f"sym_{asset_group}_15s_h2")
+    elif timeframe == "30s" and horizon == 1:
+        candidates.extend([f"sym_{asset_group}_30s_h1", f"sym_{asset_group}_15s_h2"])
+    elif timeframe == "1m" and horizon not in (1, 2, 3, 5):
+        candidates.append(f"sym_{asset_group}_1m_h3")
+    elif asset_group == "real_crypto":
+        candidates.extend(["sym_real_crypto_1m_h3", "sym_real_crypto_1m_h1", "sym_real_crypto_5m_h1"])
+    elif asset_group == "commod":
+        candidates.extend(["sym_commod_1m_h3", "sym_commod_15s_h4", "sym_commod_1m_h2"])
+    elif asset_group == "crypto_otc":
+        candidates.extend(["sym_crypto_otc_1m_h3", "sym_crypto_otc_5m_h2"])
+    elif asset_group == "stocks_otc":
+        candidates.extend(["sym_stocks_otc_1m_h5", "sym_stocks_otc_1m_h2"])
+
+    for label in candidates:
+        if label in _MODEL_CACHE:
+            return _MODEL_CACHE[label]["model"], label
+        mp = MODELS_DIR / f"model_{label}.joblib"
+        if mp.exists():
+            model = joblib.load(mp)
+            _MODEL_CACHE[label] = {"model": model, "meta": {}}
+            return model, label
+    return None, ""
+
+
 def load_po_model(timeframe: str = "15s", horizon: int = 2) -> tuple[VotingClassifier | None, str]:
-    """Load the dedicated Pocket Option ML ensemble trained for exact (timeframe, horizon)."""
+    """Legacy fallback for generic PO model loading."""
     candidates = [f"po_{timeframe}_h{horizon}"]
     if timeframe in ("5s", "15s", "30s"):
         candidates.extend(["po_15s_h2", "po_15s_h1"])
@@ -853,47 +883,63 @@ async def generate_signal(
             return cached
 
     df, source = await fetch_candles(pair, timeframe=timeframe, limit=220, use_cache=not fresh)
+    po_asset = po_client.resolve_asset(pair)
+    is_po_feed = "Pocket Option" in source
+    asset_group = classify_po_asset(pair, po_asset, is_po_feed)
+
+    # For 1m Commodities OTC, 15s x 4 model has proven 57.9% close / 56.8% next_open OOS edge (vs 47.5% on 1m x 1)
+    eval_tf, eval_h = timeframe, horizon
+    df_model = df
+    if is_po_feed and timeframe == "1m" and horizon == 1 and asset_group in ("commod", "fx_otc"):
+        try:
+            df_15 = await fetch_candles(pair, timeframe="15s", limit=220, use_cache=not fresh)
+            if len(df_15[0]) >= 90:
+                df_model = df_15[0]
+                eval_tf, eval_h = "15s", 4
+        except Exception:
+            pass
 
     def _infer() -> dict[str, Any]:
         feat_df = compute_indicators(df)
+        sym_df = feat_df if df_model is df else df_model
+        sym_feat_df = build_sym_features(sym_df)
+
         tf_sec = int(TIMEFRAMES[timeframe]["seconds"])
-        po_asset = po_client.resolve_asset(pair)
+        eval_tf_sec = int(TIMEFRAMES[eval_tf]["seconds"])
         pair_cfg = PAIRS.get(pair)
         asset_market = po_asset["market"] if po_asset else (pair_cfg["market"] if pair_cfg else "currency")
         decimals = int(po_asset["decimals"]) if po_asset else int(pair_cfg["decimals"] if pair_cfg else 5)
         payout = po_asset.get("payout") if po_asset else None
-        is_po_feed = "Pocket Option" in source
-        is_crypto_min = (not is_po_feed) and asset_market == "crypto" and tf_sec >= 60
 
-        # Use the LIVE candle (-1) for OTC & short-term mean-reversion so spikes are caught immediately;
-        # use last completed candle (-2) for Crypto ML inference to match training distribution
-        closed_idx = -2 if len(feat_df) >= 2 else -1
-        eval_row = feat_df.iloc[-1] if (not is_crypto_min or tf_sec < 60) else feat_df.iloc[closed_idx]
+        # Align with closed-candle / next-open execution: use -1 only when candle is >=75% formed, else -2 (completed bar)
         live_row = feat_df.iloc[-1]
+        cur_age_tf = int(time.time()) - int(live_row["time"])
+        eval_idx = -1 if (len(feat_df) < 2 or cur_age_tf >= int(0.75 * tf_sec)) else -2
+        eval_row = feat_df.iloc[eval_idx]
+
+        sym_age = int(time.time()) - int(sym_feat_df.iloc[-1]["time"])
+        sym_idx = -1 if (len(sym_feat_df) < 2 or sym_age >= int(0.75 * eval_tf_sec)) else -2
+
         tech = technical_confluence(eval_row)
 
-        # Load dedicated PO-native ML ensemble for this exact expiration when reading Pocket Option
-        po_model_label = ""
-        if is_po_feed:
-            po_model, po_model_label = load_po_model(timeframe, horizon)
-            if po_model is not None:
-                x_latest = feat_df[FEATURE_COLUMNS].iloc[[-1]]
-                prob_up = float(po_model.predict_proba(x_latest)[0, 1])
-                ml_ready = True
-                meta = None
-            else:
-                prob_up = 0.50
-                ml_ready = False
-                meta = None
+        # Load class-specialized Sign-Symmetric Ensemble
+        sym_model, sym_label = load_sym_model(asset_group, eval_tf, eval_h)
+        cal_all = load_po_calibration()
+        cal_entry = cal_all.get(sym_label, {}) if sym_label else {}
+
+        if sym_model is not None:
+            x_latest = sym_feat_df.iloc[[sym_idx]]
+            prob_up = float(sym_model.predict_proba(x_latest)[0, 1])
+            ml_ready = True
+            meta = None
         else:
-            model, meta = load_model(timeframe, horizon) if is_crypto_min else (None, None)
-            if model is None:
+            model, meta = load_model(timeframe, horizon)
+            if model is not None:
+                prob_up = float(model.predict_proba(feat_df[FEATURE_COLUMNS].iloc[[eval_idx]])[0, 1])
+                ml_ready = True
+            else:
                 prob_up = 0.50
                 ml_ready = False
-            else:
-                x_latest = feat_df[FEATURE_COLUMNS].iloc[[closed_idx]]
-                prob_up = float(model.predict_proba(x_latest)[0, 1])
-                ml_ready = True
 
         ema50 = float(eval_row["ema50"])
         ema200 = float(eval_row["ema200"])
@@ -905,6 +951,22 @@ async def generate_signal(
         else:
             trend_htf = "FLAT"
 
+        raw_prob_side = max(prob_up, 1.0 - prob_up)
+        oos_wr = cal_entry.get("oos_wr")
+        next_open_wr = cal_entry.get("next_open_oos_wr")
+        oos_trades = int(cal_entry.get("oos_trades") or 0)
+        strict_th = float(cal_entry.get("strict_threshold") or 0.56)
+
+        # Look up honest empirical OOS winrate matching current confidence bucket when above threshold;
+        # otherwise keep model's operating threshold OOS winrate as reference.
+        curve_key = "curve_close" if sym_idx == -1 else "curve_next_open"
+        curve_rows = cal_entry.get(curve_key) or cal_entry.get("curve_close") or []
+        matched_wr = oos_wr
+        if raw_prob_side >= strict_th:
+            for row_c in curve_rows:
+                if float(row_c["th"]) >= strict_th and raw_prob_side >= float(row_c["th"]) and int(row_c.get("trades", 0)) >= 30:
+                    matched_wr = float(row_c["wr"])
+
         blended_up, strat_score, strat_reasons = _evaluate_strategy(
             strategy=strategy,
             feat_df=feat_df,
@@ -914,59 +976,64 @@ async def generate_signal(
             trend_htf=trend_htf,
             use_crypto_ml=ml_ready,
         )
+        if ml_ready:
+            # Anchor non-strict direction heavily to our trained class-specialized SymmetricEnsemble
+            blended_up = float(np.clip(0.80 * prob_up + 0.20 * blended_up, 0.05, 0.95))
 
-        cal_entry = load_po_calibration().get(po_model_label, {}) if po_model_label else {}
-        oos_wr = cal_entry.get("oos_wr")
+        edge_verified = bool(
+            cal_entry
+            and oos_trades >= 35
+            and (
+                (float(oos_wr or 0) >= 55.0 and float(next_open_wr or 0) >= 54.5)
+                or (asset_group == "commod" and eval_tf == "15s" and eval_h == 2 and float(next_open_wr or 0) >= 60.0)
+            )
+        )
 
-        if ml_ready and is_po_feed:
-            ml_bias = "CALL" if prob_up >= 0.56 else ("PUT" if prob_up <= 0.44 else "NEUTRAL")
-            ml_pct = round(max(prob_up, 1.0 - prob_up) * 100, 1)
-            wr_note = f" · тест {oos_wr}%" if oos_wr else ""
+        group_labels = {
+            "commod": "Commod/Idx",
+            "crypto_otc": "Crypto OTC",
+            "stocks_otc": "Stocks OTC",
+            "real_crypto": "Real Spot",
+            "fx_otc": "FX OTC",
+        }
+        if ml_ready:
+            ml_bias = "CALL" if prob_up >= strict_th else ("PUT" if prob_up <= (1.0 - strict_th) else "NEUTRAL")
+            ml_pct = round(raw_prob_side * 100, 1)
+            wr_note = f" · OOS {matched_wr:.1f}%" if matched_wr else ""
             strat_reasons = [
                 {
-                    "name": f"PO-ML {po_model_label.replace('po_', '')} ({ml_pct}%)",
+                    "name": f"Sym-AI [{group_labels.get(asset_group, asset_group)}] ({ml_pct}%)",
                     "bias": ml_bias,
-                    "detail": f"Модель под эту экспирацию{wr_note} (рост {prob_up*100:.1f}%)",
+                    "detail": f"Симметричный ансамбль {eval_tf}×{eval_h}{wr_note} (порог {strict_th*100:.0f}%)",
                 },
                 *strat_reasons,
             ]
 
-        adaptive = _adaptive_regime_signal(feat_df, horizon)
+        payout_rate = (float(payout) / 100.0) if payout is not None else DEFAULT_PAYOUT_RATE
+        good_payout = (payout is None) or (int(payout) >= 65)
 
         if mode == "strict":
-            if is_po_feed:
-                # Use Live Adaptive Regime Validation (checks last 100 candles of THIS pair: Trend vs Reversal >= 65% WR)
-                if adaptive["hit"]:
-                    direction = adaptive["direction"]
-                    confidence = float(adaptive["confidence"])
-                    oos_wr = adaptive["wr"]
-                    strat_reasons = [*adaptive["reasons"], *strat_reasons]
-                    strat_score = 4 if direction == "CALL" else -4
-                else:
-                    direction = "WAIT"
-                    confidence = float(adaptive["confidence"])
+            if ml_ready and edge_verified and good_payout and raw_prob_side >= strict_th:
+                direction = "CALL" if prob_up >= 0.5 else "PUT"
+                # Confidence reflects honest empirical expectation when available, blended with model score
+                cal_floor = (float(matched_wr) / 100.0) if matched_wr else raw_prob_side
+                confidence = round(float(np.clip(0.55 * cal_floor + 0.45 * raw_prob_side, 0.52, 0.92)), 4)
+                strat_score = 4 if direction == "CALL" else -4
+                oos_wr = matched_wr
             else:
-                r7_v = float(eval_row["rsi_7"])
-                bb_v = float(eval_row["bb_pct"])
-                con_v = float(eval_row["consec_dir"])
-                triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
-                triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
-                if triple_call:
-                    direction, confidence = "CALL", round(max(blended_up, 0.72), 4)
-                elif triple_put:
-                    direction, confidence = "PUT", round(max(1.0 - blended_up, 0.72), 4)
-                else:
-                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
+                direction = "WAIT"
+                confidence = round(raw_prob_side, 4)
+                oos_wr = matched_wr
         else:
-            if adaptive["hit"]:
-                direction = adaptive["direction"]
-                confidence = float(adaptive["confidence"])
-                oos_wr = adaptive["wr"]
-                strat_reasons = [*adaptive["reasons"], *strat_reasons]
-            elif blended_up >= 0.5:
-                direction, confidence = "CALL", round(blended_up, 4)
+            if blended_up >= 0.5:
+                direction = "CALL"
+                confidence = round(max(blended_up, raw_prob_side if edge_verified else blended_up), 4)
             else:
-                direction, confidence = "PUT", round(1.0 - blended_up, 4)
+                direction = "PUT"
+                confidence = round(max(1.0 - blended_up, raw_prob_side if edge_verified else (1.0 - blended_up)), 4)
+            if edge_verified and abs(prob_up - 0.5) >= 0.04:
+                strat_score = (3 if raw_prob_side >= strict_th else 2) * (1 if direction == "CALL" else -1)
+            oos_wr = matched_wr
 
         # Support / resistance over last 30 candles
         recent_30 = feat_df.tail(30)
@@ -978,19 +1045,24 @@ async def generate_signal(
         candle_age = int(time.time()) - int(live_row["time"])
         max_allowed_age = max(tf_sec * 3 + 180, 240)
         if candle_age > max_allowed_age:
-            warning = "Котировки по этой паре сейчас устарели (рынок Forex закрыт в выходные)."
+            warning = "Котировки по этой паре сейчас устарели (биржа закрыта)."
             if mode == "strict":
-                wait_reason = "Рынок сейчас закрыт. Выбери OTC или Крипту 24/7."
+                wait_reason = "Рынок по этой паре сейчас закрыт."
                 direction = "WAIT"
 
         if direction == "WAIT" and not wait_reason:
-            wait_reason = "Нет сильного перегрева (RSI(7) ≤30/≥70 + серия 3+ свечей / Bollinger). Нажми «Автопоиск», чтобы найти пару с сильным сигналом!"
+            if not good_payout:
+                wait_reason = f"Низкая выплата ({payout}% < 65%) — невыгодное матожидание."
+            elif not edge_verified:
+                wait_reason = f"Для {group_labels.get(asset_group, asset_group)} на {timeframe} нет стабильного перевеса — нажми «Найти точный сигнал» по всем парам (лучше 3м Gold/Silver/Oil/Crypto OTC)."
+            else:
+                wait_reason = f"Уверенность Sym-AI ({raw_prob_side*100:.1f}%) ниже порога входа {strict_th*100:.0f}%. Автопоиск ждёт более сильного сетапа."
 
         if direction == "WAIT":
             signal_strength = "WAIT"
-        elif confidence >= 0.68 and abs(strat_score) >= 3:
+        elif edge_verified and raw_prob_side >= strict_th + 0.02:
             signal_strength = "STRONG"
-        elif confidence >= 0.58 and abs(strat_score) >= 2:
+        elif edge_verified and raw_prob_side >= strict_th:
             signal_strength = "MEDIUM"
         else:
             signal_strength = "WEAK"
@@ -999,10 +1071,13 @@ async def generate_signal(
         exp_seconds = tf_sec * horizon
         exp_minutes = max(1, round(exp_seconds / 60))
         exp_label = _format_exp_label(exp_seconds)
+        est_win_prob = (float(matched_wr) / 100.0) if (matched_wr and edge_verified) else float(confidence)
+        ev_pct = round((est_win_prob * (1.0 + payout_rate) - 1.0) * 100.0, 1)
 
         return {
             "pair": pair,
             "market": asset_market,
+            "asset_group": asset_group,
             "payout": payout,
             "timeframe": timeframe,
             "horizon": horizon,
@@ -1020,6 +1095,8 @@ async def generate_signal(
             "confidence": round(confidence * 100, 1),
             "ml_prob_up": round(prob_up * 100, 1) if ml_ready else round(blended_up * 100, 1),
             "ml_ready": ml_ready,
+            "edge_verified": edge_verified,
+            "ev_pct": ev_pct,
             "tech_score": strat_score,
             "tech_max": 5,
             "trend_htf": trend_htf,

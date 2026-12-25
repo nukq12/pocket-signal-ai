@@ -18,9 +18,9 @@ const state = {
   poAuthenticated: false,
   modalMarket: "currency",
   scannerMarket: "currency",
-  pair: "EUR/USD OTC",
-  tf: "15s",
-  horizon: 2,
+  pair: "Gold OTC",
+  tf: "1m",
+  horizon: 3,
   stake: Number(localStorage.getItem("po_stake") || 10),
   lastSignal: null,
   countdownTimer: null,
@@ -263,7 +263,8 @@ function renderSignal(s) {
   const oosEl = document.getElementById("sig-oos-badge");
   if (oosEl) {
     if (s.oos_winrate) {
-      oosEl.textContent = `Сейчас по паре: ${s.oos_winrate}%`;
+      const evTxt = s.ev_pct > 0 ? ` · EV +${s.ev_pct}%` : "";
+      oosEl.textContent = `OOS тест: ${s.oos_winrate}%${evTxt}`;
       oosEl.classList.remove("hidden");
     } else {
       oosEl.classList.add("hidden");
@@ -329,7 +330,7 @@ async function startSniperHunt() {
     state.huntAttempt += 1;
     const metaEl = document.getElementById("hunt-meta");
     metaEl.textContent = searchAll
-      ? `Скан #${state.huntAttempt} · ищу сильный перегрев по открытым парам...`
+      ? `Скан #${state.huntAttempt} · проверяю Sym-AI модели по проверенным парам...`
       : `Скан #${state.huntAttempt} · жду сильный вход по ${state.pair}...`;
 
     try {
@@ -347,28 +348,41 @@ async function startSniperHunt() {
             finishHunt(curSig);
             return;
           }
+          if (!searchAll && !curSig.edge_verified) {
+            stopHunt();
+            document.getElementById("signal-loading").classList.add("hidden");
+            showToast(curSig.wait_reason || "Для этой пары и экспирации нет подтверждённого перевеса");
+            return;
+          }
         }
       }
 
       if (!state.huntActive) return;
 
-      // 2. If searching all pairs, scan top 45 open high-payout pairs across all markets (skipping pairs on 3-min cooldown)
+      // 2. Scan clean high-payout pairs across validated classes
       if (searchAll) {
         const scanRes = await fetch(
           `/api/scan?tf=${state.tf}&horizon=${state.horizon}&market=all&mode=strict&strategy=${strategy}&fresh=true`
         );
         if (scanRes.ok) {
           const data = await scanRes.json();
-          const hit = (data.results || []).find((r) => r.direction !== "WAIT" && !onCooldown(r.pair));
+          const allRows = data.results || [];
+          const hit = allRows.find((r) => r.direction !== "WAIT" && !onCooldown(r.pair));
           if (hit) {
             state.pair = hit.pair;
             updateAssetUI();
             finishHunt(hit);
             return;
           }
-          const best = (data.results || []).find((r) => !onCooldown(r.pair)) || (data.results || [])[0];
+          if (allRows.length > 0 && allRows.every((r) => !r.edge_verified)) {
+            stopHunt();
+            document.getElementById("signal-loading").classList.add("hidden");
+            showToast("На этой экспирации OTC-рынок шумит — выбери 1м, 2м, 3м или 5м");
+            return;
+          }
+          const best = allRows.find((r) => r.edge_verified && !onCooldown(r.pair)) || allRows[0];
           if (best) {
-            metaEl.textContent = `Скан #${state.huntAttempt} · проверяю живой режим (≥65%) · ближе всех ${best.pair} (${best.confidence}%)`;
+            metaEl.textContent = `Скан #${state.huntAttempt} · ближе всех ${best.pair} (${best.confidence}%${best.oos_winrate ? `, OOS ${best.oos_winrate}%` : ""})`;
           }
         }
       }

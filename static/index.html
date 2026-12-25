@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=20" />
+  <link rel="stylesheet" href="/static/style.css?v=23" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,13 +41,13 @@
           </div>
         </button>
 
-        <!-- Single Clean Expiration Strip (30s default using 15s precision candles + PO-ML) -->
+        <!-- Single Clean Expiration Strip (3m default: highest validated PO OTC + Spot OOS winrate) -->
         <div class="exp-bar" id="exp-presets">
           <button class="exp-pill" data-tf="15s" data-h="1" type="button">15с</button>
-          <button class="exp-pill active" data-tf="15s" data-h="2" type="button">30с</button>
+          <button class="exp-pill" data-tf="15s" data-h="2" type="button">30с</button>
           <button class="exp-pill" data-tf="1m" data-h="1" type="button">1м</button>
           <button class="exp-pill" data-tf="1m" data-h="2" type="button">2м</button>
-          <button class="exp-pill" data-tf="1m" data-h="3" type="button">3м</button>
+          <button class="exp-pill active" data-tf="1m" data-h="3" type="button">3м</button>
           <button class="exp-pill" data-tf="1m" data-h="5" type="button">5м</button>
         </div>
 
@@ -198,6 +198,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=22"></script>
+  <script src="/static/app.js?v=23"></script>
 </body>
 </html>
