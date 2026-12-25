@@ -137,6 +137,11 @@ class PocketOptionQuoteClient:
         self._assets: list[dict[str, Any]] = []
         self._assets_by_name: dict[str, dict[str, Any]] = {}
         self._assets_by_symbol: dict[str, dict[str, Any]] = {}
+        # Demo balance & pending order tracking
+        self._balance: float | None = None
+        self._req_counter: int = 0
+        self._pending_orders: dict[int, asyncio.Future[dict[str, Any]]] = {}
+        self._oldest_order_fut: asyncio.Future[dict[str, Any]] | None = None
 
     def status(self) -> dict[str, Any]:
         open_cnt = sum(1 for a in self._assets if a.get("is_open"))
@@ -145,6 +150,7 @@ class PocketOptionQuoteClient:
             "connected": self._connected,
             "authenticated": self._authenticated,
             "mode": self._mode,
+            "balance": self._balance,
             "server": self._server_url,
             "error": self._last_error,
             "symbols_cached": len({sym for sym, _ in self._candles.keys()}),
@@ -369,8 +375,39 @@ class PocketOptionQuoteClient:
             await self._emit("changeSymbol", {"asset": sym, "period": period})
 
     async def _dispatch_event(self, event: str, payload: Any) -> None:
-        if event in ("successauth", "auth/success", "updateBalance", "successupdateBalance"):
+        if event in ("successauth", "auth/success"):
             await self._mark_authenticated()
+            return
+
+        if event in ("updateBalance", "successupdateBalance"):
+            await self._mark_authenticated()
+            if isinstance(payload, dict) and "balance" in payload:
+                try:
+                    self._balance = round(float(payload["balance"]), 2)
+                except Exception:
+                    pass
+            return
+
+        if event == "successopenOrder" and isinstance(payload, dict):
+            req_id = payload.get("requestId")
+            fut = self._pending_orders.pop(int(req_id), None) if req_id is not None else self._oldest_order_fut
+            if fut and not fut.done():
+                fut.set_result(payload)
+            self._oldest_order_fut = None
+            return
+
+        if event == "failopenOrder":
+            err_msg = "Брокер отклонил сделку"
+            req_id = None
+            if isinstance(payload, dict):
+                req_id = payload.get("requestId")
+                err_msg = str(payload.get("error") or payload.get("message") or payload.get("reason") or err_msg)
+            elif isinstance(payload, str):
+                err_msg = payload
+            fut = self._pending_orders.pop(int(req_id), None) if req_id is not None else self._oldest_order_fut
+            if fut and not fut.done():
+                fut.set_exception(RuntimeError(err_msg))
+            self._oldest_order_fut = None
             return
 
         if event in ("auth/error", "NotAuthorized"):
@@ -655,6 +692,65 @@ class PocketOptionQuoteClient:
 
         rows = [bucket_map[k] for k in sorted(bucket_map.keys())[-limit:]]
         return pd.DataFrame(rows)
+
+    async def open_demo_order(
+        self,
+        pair_or_symbol: str,
+        direction: str,
+        amount: float = 10.0,
+        duration_seconds: int = 30,
+    ) -> dict[str, Any]:
+        """Place a DEMO-only order on Pocket Option for zero-latency strategy verification."""
+        if not self._authenticated:
+            raise RuntimeError("Pocket Option не подключён")
+        if self._mode != "demo":
+            raise RuntimeError("Автоставка разрешена только на ДЕМО-счёте (isDemo=1)")
+
+        asset_info = self.resolve_asset(pair_or_symbol)
+        symbol = asset_info["symbol"] if asset_info else pair_or_symbol
+        action = "call" if direction.upper() == "CALL" else "put"
+        amount = max(1.0, min(float(amount), 1000.0))
+        duration_seconds = max(5, min(int(duration_seconds), 3600))
+
+        self._req_counter = (self._req_counter + 1) % 1000
+        request_id = int(time.time()) * 1000 + self._req_counter
+
+        loop = asyncio.get_running_loop()
+        fut: asyncio.Future[dict[str, Any]] = loop.create_future()
+        self._pending_orders[request_id] = fut
+        self._oldest_order_fut = fut
+
+        req_payload = {
+            "asset": symbol,
+            "amount": amount,
+            "action": action,
+            "isDemo": 1,
+            "requestId": request_id,
+            "optionType": 100,
+            "time": duration_seconds,
+        }
+        await self._emit("openOrder", req_payload)
+
+        try:
+            ack = await asyncio.wait_for(fut, timeout=6.0)
+        except asyncio.TimeoutError:
+            self._pending_orders.pop(request_id, None)
+            self._oldest_order_fut = None
+            raise RuntimeError("Брокер не ответил на открытие сделки за 6 сек")
+
+        # Refresh balance shortly after
+        await self._emit("ps")
+        return {
+            "ok": True,
+            "deal_id": ack.get("id"),
+            "asset": ack.get("asset", symbol),
+            "direction": direction.upper(),
+            "amount": ack.get("amount", amount),
+            "open_price": ack.get("openPrice"),
+            "open_time": ack.get("openTimestamp"),
+            "close_time": ack.get("closeTimestamp"),
+            "balance": self._balance,
+        }
 
 
 # Global singleton used by FastAPI server & Telegram bot

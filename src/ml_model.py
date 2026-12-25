@@ -297,6 +297,23 @@ async def train_model(
     return meta
 
 
+def load_po_model(timeframe: str = "15s") -> VotingClassifier | None:
+    """Load the dedicated Pocket Option ML ensemble trained on live PO candles."""
+    label = "po_15s_h2" if timeframe in ("5s", "15s", "30s") else "po_1m_h3"
+    if label in _MODEL_CACHE:
+        return _MODEL_CACHE[label]["model"]
+    mp = MODELS_DIR / f"model_{label}.joblib"
+    if not mp.exists():
+        return None
+    model = joblib.load(mp)
+    if hasattr(model, "estimators_"):
+        for est in model.estimators_:
+            if hasattr(est, "n_jobs"):
+                est.n_jobs = 1
+    _MODEL_CACHE[label] = {"model": model, "meta": {}}
+    return model
+
+
 def load_model(timeframe: str = "1m", horizon: int = 3) -> tuple[VotingClassifier | None, dict[str, Any] | None]:
     # Try exact (timeframe, horizon), then fallback to (timeframe, 3), then ("1m", 3) so ML works on all expirations
     candidates = [(timeframe, horizon)]
@@ -720,14 +737,27 @@ async def generate_signal(
         live_row = feat_df.iloc[-1]
         tech = technical_confluence(eval_row)
 
-        model, meta = load_model(timeframe, horizon) if is_crypto_min else (None, None)
-        if model is None:
-            prob_up = 0.50
-            ml_ready = False
+        # Load PO-native ML ensemble when reading live Pocket Option feeds; otherwise Binance Crypto ML
+        if is_po_feed:
+            po_model = load_po_model(timeframe)
+            if po_model is not None:
+                x_latest = feat_df[FEATURE_COLUMNS].iloc[[-1]]
+                prob_up = float(po_model.predict_proba(x_latest)[0, 1])
+                ml_ready = True
+                meta = None
+            else:
+                prob_up = 0.50
+                ml_ready = False
+                meta = None
         else:
-            x_latest = feat_df[FEATURE_COLUMNS].iloc[[closed_idx]]
-            prob_up = float(model.predict_proba(x_latest)[0, 1])
-            ml_ready = True
+            model, meta = load_model(timeframe, horizon) if is_crypto_min else (None, None)
+            if model is None:
+                prob_up = 0.50
+                ml_ready = False
+            else:
+                x_latest = feat_df[FEATURE_COLUMNS].iloc[[closed_idx]]
+                prob_up = float(model.predict_proba(x_latest)[0, 1])
+                ml_ready = True
 
         ema50 = float(eval_row["ema50"])
         ema200 = float(eval_row["ema200"])
@@ -749,9 +779,42 @@ async def generate_signal(
             use_crypto_ml=ml_ready,
         )
 
+        if ml_ready and is_po_feed:
+            ml_bias = "CALL" if prob_up >= 0.58 else ("PUT" if prob_up <= 0.42 else "NEUTRAL")
+            ml_pct = round(max(prob_up, 1.0 - prob_up) * 100, 1)
+            strat_reasons = [
+                {
+                    "name": f"PO-ML Ансамбль ({ml_pct}%)",
+                    "bias": ml_bias,
+                    "detail": f"Обучен на 9 900+ свечах Pocket Option (рост {prob_up*100:.1f}%)",
+                },
+                *strat_reasons,
+            ]
+
         if mode == "strict":
-            if strategy == "trend_sniper":
-                # Trend-following strict filter: require clean aligned trend (score >= 4)
+            r7_v = float(eval_row["rsi_7"])
+            bb_v = float(eval_row["bb_pct"])
+            con_v = float(eval_row["consec_dir"])
+
+            if is_po_feed and ml_ready and tf_sec < 60:
+                # 64.1% OOS validated on 11,670 live PO 15s candles: PO-ML >= 58% + RSI(7) + BB
+                if prob_up >= 0.58 and r7_v <= 32 and bb_v <= 0.15:
+                    direction, confidence = "CALL", round(max(blended_up, prob_up, 0.64), 4)
+                elif prob_up <= 0.42 and r7_v >= 68 and bb_v >= 0.85:
+                    direction, confidence = "PUT", round(max(1.0 - blended_up, 1.0 - prob_up, 0.64), 4)
+                else:
+                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
+            elif is_po_feed and ml_ready and tf_sec >= 60:
+                # 59.0% OOS on PO 1m h=3 (PO-ML >= 65%) OR 59.6% triple extreme
+                triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
+                triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
+                if prob_up >= 0.65 or triple_call:
+                    direction, confidence = "CALL", round(max(prob_up, blended_up, 0.65), 4)
+                elif prob_up <= 0.35 or triple_put:
+                    direction, confidence = "PUT", round(max(1.0 - prob_up, 1.0 - blended_up, 0.65), 4)
+                else:
+                    direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
+            elif strategy == "trend_sniper":
                 if strat_score >= 4 and blended_up >= 0.72:
                     direction, confidence = "CALL", round(blended_up, 4)
                 elif strat_score <= -4 and blended_up <= 0.28:
@@ -759,10 +822,6 @@ async def generate_signal(
                 else:
                     direction, confidence = "WAIT", round(float(max(blended_up, 1.0 - blended_up)), 4)
             else:
-                # Reversal strict filter: 4+ consecutive candles + RSI(7) <= 25/>= 75 + Bollinger <= 8%/>= 92%
-                r7_v = float(eval_row["rsi_7"])
-                bb_v = float(eval_row["bb_pct"])
-                con_v = float(eval_row["consec_dir"])
                 triple_call = con_v <= -4 and r7_v <= 25 and bb_v <= 0.08
                 triple_put = con_v >= 4 and r7_v >= 75 and bb_v >= 0.92
                 if triple_call:

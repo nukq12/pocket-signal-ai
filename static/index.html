@@ -9,7 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://unpkg.com/lightweight-charts@4.2.0/dist/lightweight-charts.standalone.production.js"></script>
-  <link rel="stylesheet" href="/static/style.css?v=16" />
+  <link rel="stylesheet" href="/static/style.css?v=18" />
 </head>
 <body>
   <div class="app-shell">
@@ -41,7 +41,7 @@
           </div>
         </button>
 
-        <!-- Single Clean Expiration Strip (30s default using 15s precision candles) -->
+        <!-- Single Clean Expiration Strip (30s default using 15s precision candles + PO-ML) -->
         <div class="exp-bar" id="exp-presets">
           <button class="exp-pill" data-tf="15s" data-h="1" type="button">15с</button>
           <button class="exp-pill active" data-tf="15s" data-h="2" type="button">30с</button>
@@ -51,24 +51,21 @@
           <button class="exp-pill" data-tf="1m" data-h="5" type="button">5м</button>
         </div>
 
-        <!-- Minimal 2-Style Switch: Trend vs Reversal -->
-        <div class="seg-bar" id="style-switch" style="grid-template-columns: 1fr 1fr;">
-          <button class="seg-btn active" data-style="trend" type="button">📈 По тренду</button>
-          <button class="seg-btn" data-style="reversal" type="button">🔄 На откат</button>
-        </div>
-
         <!-- Primary Action Button -->
         <button class="btn-main" id="btn-get-signal" type="button">
           ⚡ Найти точный сигнал
         </button>
 
-        <!-- Subtle scope switch -->
+        <!-- Subtle scope & auto-copy toggles -->
         <div class="scope-row">
           <label class="scope-toggle">
             <input type="checkbox" id="chk-all-pairs" checked />
-            <span>Искать по всем открытым парам (быстрее)</span>
+            <span>Все открытые пары</span>
           </label>
-          <span class="rec-hint">Снайпер 30с</span>
+          <label class="scope-toggle">
+            <input type="checkbox" id="chk-autocopy" checked />
+            <span>Автокопировать пару</span>
+          </label>
         </div>
       </section>
 
@@ -112,6 +109,10 @@
           </div>
 
           <div class="entry-guard ok hidden" id="entry-guard">✓ Хорошая цена — можно входить</div>
+
+          <button class="btn-demo-exec hidden" id="btn-po-demo-bet" type="button">
+            ⚡ Открыть Демо-сделку $10 в PO (без задержки)
+          </button>
 
           <div class="sig-reason" id="sig-reason">—</div>
 
@@ -178,6 +179,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/static/app.js?v=17"></script>
+  <script src="/static/app.js?v=18"></script>
 </body>
 </html>

@@ -14,12 +14,13 @@ const USER_ID = tg?.initDataUnsafe?.user?.id ? String(tg.initDataUnsafe.user.id)
 const state = {
   pairs: [],
   livePoCatalog: false,
+  poMode: "demo",
+  poAuthenticated: false,
   modalMarket: "currency",
   scannerMarket: "currency",
   pair: "EUR/USD OTC",
   tf: "15s",
   horizon: 2,
-  style: "trend", // "trend" (По тренду) or "reversal" (На откат)
   lastSignal: null,
   countdownTimer: null,
   guardTimer: null,
@@ -261,6 +262,17 @@ function renderSignal(s) {
   startCountdown(s.expiration_seconds && s.expiration_seconds < 60 ? s.expiration_seconds : 60);
   startEntryGuard(s);
 
+  const btnDemo = document.getElementById("btn-po-demo-bet");
+  if (btnDemo) {
+    if (state.poAuthenticated && state.poMode === "demo") {
+      btnDemo.classList.remove("hidden");
+      btnDemo.disabled = false;
+      btnDemo.textContent = `⚡ Открыть Демо $10 (${s.direction}) в PO`;
+    } else {
+      btnDemo.classList.add("hidden");
+    }
+  }
+
   // Crisp 1-line summary of active triggers
   const activeInds = (s.indicators || []).filter((i) => i.bias === s.direction).map((i) => i.name);
   document.getElementById("sig-reason").textContent = activeInds.length
@@ -288,7 +300,7 @@ async function startSniperHunt() {
   state.huntAttempt = 0;
 
   const searchAll = document.getElementById("chk-all-pairs").checked;
-  const strategy = state.style === "trend" ? "trend_sniper" : (state.tf.endsWith("s") ? "turbo_scalp" : "ai_pro");
+  const strategy = state.tf.endsWith("s") ? "turbo_scalp" : "ai_pro";
 
   const btn = document.getElementById("btn-get-signal");
   btn.disabled = true;
@@ -371,6 +383,9 @@ function finishHunt(sig) {
   loadChartOnly();
   playChime();
   hapticNotify("success");
+  if (document.getElementById("chk-autocopy")?.checked) {
+    copyPairName(sig.pair);
+  }
 }
 
 function renderModalList() {
@@ -522,11 +537,44 @@ async function loadDemoTrades() {
   } catch (_) {}
 }
 
+async function placePoDemoBet() {
+  const s = state.lastSignal;
+  if (!s) return;
+  const btn = document.getElementById("btn-po-demo-bet");
+  btn.disabled = true;
+  btn.textContent = "⏳ Отправляю в Pocket Option...";
+  try {
+    const res = await fetch("/api/po/demo_order", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        pair: s.pair,
+        direction: s.direction,
+        amount: 10,
+        duration_seconds: s.expiration_seconds || 30,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.detail || "Ошибка сделки");
+    btn.textContent = `✓ Открыто @ ${data.open_price || s.price}`;
+    showToast(`✓ Демо $10 (${s.pair} ${s.direction}) открыта!`);
+    hapticNotify("success");
+    setTimeout(refreshPoStatus, 1000);
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = `⚡ Открыть Демо $10 (${s.direction}) в PO`;
+    showToast(e.message);
+    hapticNotify("error");
+  }
+}
+
 async function refreshPoStatus() {
   try {
     const res = await fetch("/api/po/status");
     if (!res.ok) return;
     const st = await res.json();
+    state.poAuthenticated = Boolean(st.authenticated);
+    state.poMode = st.mode || "demo";
     const pill = document.getElementById("btn-open-ssid");
     const txt = document.getElementById("po-pill-text");
     const dot = document.getElementById("brand-dot");
@@ -534,9 +582,10 @@ async function refreshPoStatus() {
     if (st.authenticated) {
       pill.classList.add("connected");
       dot.classList.add("ok");
-      txt.textContent = `PO ${st.mode.toUpperCase()}`;
+      const balStr = st.balance !== null && st.balance !== undefined ? ` · $${st.balance}` : "";
+      txt.textContent = `PO ${st.mode.toUpperCase()}${balStr}`;
       box.className = "ssid-status ok";
-      box.textContent = `🟢 Подключено (${st.mode.toUpperCase()}) · ${st.open_assets || 0} открытых активов`;
+      box.textContent = `🟢 Подключено (${st.mode.toUpperCase()}${balStr}) · ${st.open_assets || 0} открытых активов`;
     } else {
       pill.classList.remove("connected");
       dot.classList.remove("ok");
@@ -584,17 +633,8 @@ function bindEvents() {
     });
   });
 
-  document.querySelectorAll("#style-switch .seg-btn").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      haptic("light");
-      stopHunt();
-      state.style = btn.dataset.style;
-      document.querySelectorAll("#style-switch .seg-btn").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-    });
-  });
-
   document.getElementById("btn-get-signal").addEventListener("click", startSniperHunt);
+  document.getElementById("btn-po-demo-bet").addEventListener("click", placePoDemoBet);
   document.getElementById("btn-stop-hunt").addEventListener("click", () => {
     stopHunt();
     document.getElementById("signal-card").classList.add("hidden");

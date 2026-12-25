@@ -46,6 +46,13 @@ class SsidRequest(BaseModel):
     ssid: str
 
 
+class DemoOrderRequest(BaseModel):
+    pair: str
+    direction: str
+    amount: float = 10.0
+    duration_seconds: int = 30
+
+
 class TrainRequest(BaseModel):
     timeframe: str = "1m"
     horizon: int = 3
@@ -85,6 +92,21 @@ async def api_po_ssid(req: SsidRequest) -> dict[str, Any]:
     try:
         st = await po_client.configure_ssid(req.ssid, persist=True, wait_auth_sec=12.0)
         return {"ok": st["authenticated"], "status": st}
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/po/demo_order")
+async def api_po_demo_order(req: DemoOrderRequest) -> dict[str, Any]:
+    if req.direction.upper() not in ("CALL", "PUT"):
+        raise HTTPException(status_code=400, detail="Direction must be CALL or PUT")
+    try:
+        return await po_client.open_demo_order(
+            pair_or_symbol=req.pair,
+            direction=req.direction.upper(),
+            amount=req.amount,
+            duration_seconds=req.duration_seconds,
+        )
     except Exception as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
